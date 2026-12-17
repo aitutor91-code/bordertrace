@@ -1,0 +1,3801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BorderTrace — Daily 3D Globe Country &amp; Sea Border Game</title>
+
+  <!-- Primary SEO & Security Meta -->
+  <meta name="description" content="Play BorderTrace free: connect any two countries on an interactive 3D globe using land borders or named seas. Daily 5-round geography puzzle and unlimited endless mode." />
+  <meta name="keywords" content="BorderTrace, geography game, daily geography puzzle, country border game, connect countries game, 3D globe game, world map path game, land and sea geography quiz" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="canonical" href="https://bordertrace.pages.dev/" />
+
+  <!-- Inline Monochrome SVG Favicon (Zero External Asset / Zero 404) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23D71921'/%3E%3C/svg%3E" />
+
+  <!-- Open Graph & Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BorderTrace" />
+  <meta property="og:title" content="BorderTrace — Daily 3D Globe Country &amp; Sea Border Game" />
+  <meta property="og:description" content="Connect any two countries on an interactive 3D globe using land borders or named seas. Free daily 5-round challenge and unlimited endless mode." />
+  <meta property="og:url" content="https://bordertrace.pages.dev/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="BorderTrace — Daily 3D Globe Country &amp; Sea Border Game" />
+  <meta name="twitter:description" content="Connect any two countries on an interactive 3D globe using land borders or named seas. Free daily and endless modes." />
+
+  <!-- Structured Data: VideoGame & FAQPage (Google Rich Results) -->
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "BorderTrace",
+      "alternateName": "BorderTrace 3D Globe Geography Game",
+      "url": "https://bordertrace.pages.dev/",
+      "description": "A minimalist 3D globe geography puzzle game where players trace the shortest route between two countries across real land borders or named seas.",
+      "genre": ["Geography", "Puzzle", "Trivia"],
+      "playMode": "SinglePlayer",
+      "applicationCategory": "Game",
+      "operatingSystem": "Web Browser",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do you play BorderTrace?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Type bordering countries step by step to connect the start and target countries highlighted on the 3D globe in as few steps as possible."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Land + Sea mode work in BorderTrace?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In Land + Sea mode, players can bridge coastal countries by typing the exact name of a connecting sea such as the North Sea, Mediterranean Sea, Red Sea, or Bering Sea. Open oceans are excluded."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is BorderTrace free to play?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Both the Daily 5-round challenge and unlimited zero-repeat Endless mode are completely free to play in any browser with no account required."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+
+  <!-- Typography: Nothing OS Dot-Matrix, Monospace, Clean Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Pinned Open-Source Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0A0A0A;
+      --surface-hover: #141414;
+      --fg: #FFFFFF;
+      --fg-dim: #A0A0A0;
+      --fg-muted: #555555;
+      --line: #262626;
+      --line-strong: #404040;
+      --signal: #D71921;
+
+      --tier-optimal: #D4D4D4;
+      --tier-close: #5E5E5E;
+      --tier-off: #D71921;
+
+      --font-dot: 'DotGothic16', monospace;
+      --font-mono: 'Space Mono', monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --s-1: 4px;
+      --s-2: 8px;
+      --s-3: 12px;
+      --s-4: 16px;
+      --s-5: 24px;
+      --s-6: 32px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 1px solid var(--fg);
+      outline-offset: -1px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .dot-type {
+      font-family: var(--font-dot);
+      letter-spacing: 0.04em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* App Shell */
+    .app {
+      min-height: 100vh;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 var(--s-5) var(--s-5);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-3);
+      min-height: 52px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .mode-tabs {
+      display: flex;
+      align-items: stretch;
+      gap: var(--s-5);
+      height: 52px;
+    }
+
+    .mode-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      padding: 0 2px;
+      border-bottom: 1px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.12s ease;
+    }
+
+    .mode-tab:hover {
+      color: var(--fg-dim);
+    }
+
+    .mode-tab[aria-selected="true"] {
+      color: var(--fg);
+      border-bottom-color: var(--fg);
+    }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--fg-muted);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .mode-tab[aria-selected="true"] .live-dot,
+    .ctrl-btn[data-active="true"] .live-dot {
+      background: var(--signal);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+    }
+
+    .ctrl-btn {
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--fg-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--fg);
+      background: var(--surface);
+    }
+
+    .ctrl-btn[data-active="true"] {
+      color: var(--fg);
+      border-color: var(--line-strong);
+    }
+
+    .ctrl-icon {
+      width: 30px;
+      padding: 0;
+    }
+
+    /* Split Sound Control */
+    .sound-group {
+      position: relative;
+      display: inline-flex;
+      align-items: stretch;
+    }
+
+    .sound-group .ctrl-btn:first-child {
+      border-right: none;
+    }
+
+    .sound-preset-btn {
+      min-width: 72px;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 6px;
+    }
+
+    .sound-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      width: 148px;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sound-option {
+      width: 100%;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .sound-option:last-child {
+      border-bottom: none;
+    }
+
+    .sound-option:hover {
+      background: var(--surface-hover);
+      color: var(--fg);
+    }
+
+    .sound-option[data-selected="true"] {
+      color: var(--fg);
+    }
+
+    .sound-option[data-selected="true"]::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--signal);
+    }
+
+    /* Telemetry Strip */
+    .telemetry {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-4);
+      padding: 14px 0 12px;
+    }
+
+    .round-cluster {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .round-label {
+      font-family: var(--font-dot);
+      font-size: 20px;
+      line-height: 1;
+      color: var(--fg);
+      letter-spacing: 0.06em;
+    }
+
+    .round-bars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .round-bar {
+      width: 22px;
+      height: 2px;
+      background: var(--line-strong);
+    }
+
+    .round-bar[data-state="active"] {
+      background: var(--signal);
+    }
+
+    .round-bar[data-state="solved"] {
+      background: var(--fg);
+    }
+
+    .round-bar[data-state="revealed"] {
+      background: var(--fg-muted);
+    }
+
+    .stats-cluster {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+    }
+
+    .stat-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .stat-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-v {
+      font-family: var(--font-dot);
+      font-size: 18px;
+      line-height: 1;
+      color: var(--fg);
+    }
+
+    .pts-btn {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 2px 4px;
+      margin: -2px -4px;
+      transition: opacity 0.12s ease;
+    }
+
+    .pts-btn:hover {
+      opacity: 0.78;
+    }
+
+    .pts-val {
+      font-family: var(--font-dot);
+      font-size: 22px;
+      line-height: 1;
+      color: var(--fg);
+    }
+
+    /* Main Framed Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(340px, 1fr);
+      border: 1px solid var(--line);
+      min-height: 580px;
+      background: var(--bg);
+    }
+
+    /* Globe Pane */
+    .globe-pane {
+      position: relative;
+      border-right: 1px solid var(--line);
+      overflow: hidden;
+      min-height: 460px;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 18px 18px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #globe-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #globe-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .globe-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+      z-index: 20;
+    }
+
+    .globe-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--fg);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      padding: 3px 7px;
+      z-index: 15;
+      white-space: nowrap;
+    }
+
+    .globe-notice {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 9px;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    /* 4-Button Map Control Stack */
+    .map-controls {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 12;
+    }
+
+    .map-btn {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--fg-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+
+    .map-btn:hover:not(:disabled) {
+      border-color: var(--line-strong);
+      color: var(--fg);
+      background: var(--surface);
+    }
+
+    .map-btn[data-active="true"] {
+      color: var(--fg);
+      border-color: var(--line-strong);
+    }
+
+    .map-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .corner-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: transparent;
+    }
+
+    .map-btn[data-active="true"] .corner-dot {
+      background: var(--signal);
+    }
+
+    /* Right Control Panel */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg);
+    }
+
+    /* Endpoint Header */
+    .route-head {
+      padding: var(--s-4);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .endpoints-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2);
+    }
+
+    .endpoint-btn {
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      max-width: 42%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .endpoint-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--surface);
+    }
+
+    .hops-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-width: 48px;
+    }
+
+    .hops-track::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      border-top: 1px dotted var(--line-strong);
+      z-index: 0;
+    }
+
+    .hops-box {
+      position: relative;
+      z-index: 1;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      background: var(--fg);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .route-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .route-meta strong {
+      color: var(--fg);
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    /* Input Area */
+    .input-section {
+      padding: var(--s-4);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input-row {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .guess-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+    }
+
+    .guess-input::placeholder {
+      color: var(--fg-muted);
+    }
+
+    .guess-input:focus {
+      border-color: var(--fg);
+    }
+
+    .enter-btn {
+      height: 36px;
+      padding: 0 16px;
+      background: var(--fg);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .enter-btn:hover {
+      opacity: 0.88;
+    }
+
+    .enter-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Autocomplete Dropdown */
+    .autocomplete {
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 0;
+      right: 0;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      list-style: none;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 40;
+    }
+
+    .autocomplete li {
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--fg-dim);
+      cursor: pointer;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .autocomplete li:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete li:hover,
+    .autocomplete li[aria-selected="true"] {
+      background: var(--surface-hover);
+      color: var(--fg);
+    }
+
+    .ac-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .input-feedback {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--signal);
+      min-height: 14px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 6px;
+      height: 6px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch-sea {
+      border-radius: 50%;
+    }
+
+    /* Guesses Feed */
+    .feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--s-4);
+      display: flex;
+      flex-direction: column;
+      min-height: 180px;
+    }
+
+    .feed-empty {
+      font-size: 12px;
+      color: var(--fg-muted);
+      padding-top: 2px;
+    }
+
+    .guess-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2);
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+
+    .guess-row:last-child {
+      border-bottom: none;
+    }
+
+    .guess-row:hover .guess-name {
+      color: var(--fg);
+    }
+
+    .guess-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .guess-name {
+      font-size: 13px;
+      color: var(--fg-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .guess-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      flex-shrink: 0;
+    }
+
+    .guess-meta[data-tier="optimal"] {
+      color: var(--fg);
+    }
+
+    .guess-meta[data-tier="off"] {
+      color: var(--signal);
+    }
+
+    /* Round Outcome Block */
+    .outcome {
+      padding: var(--s-4);
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .outcome-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--s-3);
+    }
+
+    .outcome-pts {
+      font-family: var(--font-dot);
+      font-size: 28px;
+      line-height: 1;
+      color: var(--fg);
+    }
+
+    .outcome-status {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+    }
+
+    .outcome-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--fg-dim);
+      word-break: break-word;
+    }
+
+    .outcome-path strong {
+      color: var(--fg);
+      font-weight: 700;
+    }
+
+    .outcome-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      flex: 1;
+      height: 36px;
+      background: var(--fg);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .primary-btn:hover {
+      opacity: 0.88;
+    }
+
+    /* Panel Footer (Hint / Reveal) */
+    .panel-footer {
+      padding: 12px var(--s-4);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .footer-btn {
+      height: 34px;
+      border: 1px solid var(--line);
+      color: var(--fg-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+
+    .footer-btn:hover:not(:disabled) {
+      border-color: var(--line-strong);
+      color: var(--fg);
+      background: var(--surface);
+    }
+
+    .footer-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--s-4);
+      z-index: 100;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px var(--s-4);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-title {
+      font-family: var(--font-dot);
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line);
+      color: var(--fg-dim);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      border-color: var(--fg);
+      color: var(--fg);
+    }
+
+    .modal-body {
+      padding: var(--s-4);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--fg-dim);
+    }
+
+    .rules-list li {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 8px;
+    }
+
+    .rules-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .rules-list strong {
+      color: var(--fg);
+      font-weight: 500;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+    }
+
+    .summary-cell {
+      padding: 12px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-cell:last-child {
+      border-right: none;
+    }
+
+    .summary-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .summary-val {
+      font-family: var(--font-dot);
+      font-size: 22px;
+      color: var(--fg);
+    }
+
+    .summary-rounds {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--line);
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .summary-route {
+      color: var(--fg-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .summary-score {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+      flex-shrink: 0;
+    }
+
+    .modal-foot {
+      padding: 12px var(--s-4);
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Responsive Layout */
+    @media (max-width: 900px) {
+      .app {
+        padding: 0 var(--s-3) var(--s-4);
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .globe-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        height: 46vh;
+        min-height: 320px;
+      }
+
+      .feed {
+        max-height: 240px;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+        padding: 6px 0;
+      }
+
+      .mode-tabs {
+        height: 36px;
+        gap: var(--s-4);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .stats-cluster {
+        gap: 12px;
+      }
+
+      .ctrl-btn {
+        padding: 0 7px;
+      }
+
+      .sound-preset-btn {
+        min-width: 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1 class="sr-only">BorderTrace — Daily 3D Globe Country and Sea Border Geography Game</h1>
+
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <nav class="mode-tabs" role="tablist" aria-label="Game mode">
+        <button id="tab-endless" class="mode-tab" role="tab" aria-selected="true">
+          <span class="live-dot" aria-hidden="true"></span>ENDLESS
+        </button>
+        <button id="tab-daily" class="mode-tab" role="tab" aria-selected="false">
+          <span class="live-dot" aria-hidden="true"></span>DAILY
+        </button>
+      </nav>
+
+      <div class="topbar-controls">
+        <button id="btn-route-filter" class="ctrl-btn" data-active="true" title="Switch between Land only and Land + Named Seas">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="route-filter-label">LAND</span>
+        </button>
+
+        <div class="sound-group">
+          <button id="btn-sound" class="ctrl-btn" data-active="true" aria-pressed="true" title="Toggle ambient audio">
+            <span class="live-dot" aria-hidden="true"></span>SOUND
+          </button>
+          <button id="btn-sound-preset" class="ctrl-btn sound-preset-btn" aria-haspopup="listbox" aria-expanded="false" title="Select ambient soundscape">
+            <span id="sound-preset-label">WIND</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="sound-menu" class="sound-menu hidden" role="listbox" aria-label="Ambient soundscape"></div>
+        </div>
+
+        <button id="btn-rules" class="ctrl-btn ctrl-icon" aria-label="Rules" title="Rules">?</button>
+        <button id="btn-restart" class="ctrl-btn ctrl-icon" aria-label="New round" title="New round">↻</button>
+      </div>
+    </header>
+
+    <!-- Telemetry Strip -->
+    <section class="telemetry" aria-label="Round telemetry">
+      <div class="round-cluster">
+        <span id="round-label" class="round-label">RND 01</span>
+        <div id="round-bars" class="round-bars" aria-hidden="true"></div>
+      </div>
+
+      <div class="stats-cluster">
+        <div class="stat-item">
+          <span class="stat-k">STRK</span>
+          <span id="stat-streak" class="stat-v">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-k">ACC</span>
+          <span id="stat-acc" class="stat-v">0%</span>
+        </div>
+        <button id="btn-summary" class="pts-btn" title="View session summary">
+          <span id="total-pts" class="pts-val">0</span>
+          <span class="stat-k">PTS</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Framed Workspace -->
+    <main class="workspace">
+      <!-- Left: 3D Orthographic Globe -->
+      <div id="globe-pane" class="globe-pane">
+        <canvas id="globe-canvas"></canvas>
+        <div id="globe-loading" class="globe-loading">LOADING MAP DATA</div>
+        <div id="globe-tooltip" class="globe-tooltip hidden"></div>
+        <div id="globe-notice" class="globe-notice hidden"></div>
+
+        <div class="map-controls">
+          <button id="btn-sea-lanes" class="map-btn" data-active="false" aria-pressed="false" disabled aria-label="Toggle sea lanes layer" title="Toggle sea lanes">
+            <span class="corner-dot" aria-hidden="true"></span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M1.5 6.2C3 4.8 4.8 4.8 6.3 6.2C7.8 7.6 9.6 7.6 11.1 6.2C12.2 5.2 13.4 4.9 14.5 5.4" />
+              <path d="M1.5 10.6C3 9.2 4.8 9.2 6.3 10.6C7.8 12 9.6 12 11.1 10.6C12.2 9.6 13.4 9.3 14.5 9.8" />
+            </svg>
+          </button>
+          <button id="btn-zoom-in" class="map-btn" aria-label="Zoom in" title="Zoom in">+</button>
+          <button id="btn-zoom-out" class="map-btn" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="btn-frame" class="map-btn" aria-label="Frame route" title="Frame route">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M2 5.5V2H5.5M10.5 2H14V5.5M14 10.5V14H10.5M5.5 14H2V10.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Route Control Panel -->
+      <aside class="panel">
+        <div class="route-head">
+          <div class="endpoints-row">
+            <button id="btn-start-ep" class="endpoint-btn" title="Focus start country">—</button>
+            <div class="hops-track">
+              <span id="hops-box" class="hops-box" title="Minimum intermediate steps">—</span>
+            </div>
+            <button id="btn-end-ep" class="endpoint-btn" title="Focus target country">—</button>
+          </div>
+          <div class="route-meta">
+            <span>MAX<strong id="round-max-pts">1000</strong></span>
+            <span>GUESSES<strong id="round-guesses-count">0</strong></span>
+          </div>
+        </div>
+
+        <div id="input-section" class="input-section">
+          <form id="guess-form" class="input-row" autocomplete="off">
+            <div class="input-wrap">
+              <input id="guess-input" class="guess-input" type="text" placeholder="Country" spellcheck="false" autocomplete="off" />
+              <ul id="autocomplete" class="autocomplete hidden" role="listbox"></ul>
+            </div>
+            <button id="btn-submit" class="enter-btn" type="submit">ENTER</button>
+          </form>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background: var(--tier-optimal);"></span>OPTIMAL</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--tier-close);"></span>CLOSE</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--tier-off);"></span>OFF</span>
+          </div>
+          <div id="input-feedback" class="input-feedback" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="guesses-feed" class="feed"></div>
+
+        <div id="outcome-box" class="outcome hidden">
+          <div class="outcome-top">
+            <span id="outcome-pts" class="outcome-pts">+0</span>
+            <span id="outcome-status" class="outcome-status">CONNECTED</span>
+          </div>
+          <div id="outcome-path" class="outcome-path"></div>
+          <div class="outcome-actions">
+            <button id="btn-next-round" class="primary-btn">NEXT ROUND →</button>
+          </div>
+        </div>
+
+        <div id="panel-footer" class="panel-footer">
+          <button id="btn-hint" class="footer-btn">HINT (−200)</button>
+          <button id="btn-reveal" class="footer-btn">REVEAL (0 PTS)</button>
+        </div>
+      </aside>
+    </main>
+
+    <noscript>
+      <p style="padding:16px 0;color:#A0A0A0;font-family:monospace;font-size:12px;">
+        BorderTrace requires JavaScript to render the interactive 3D globe and trace country border and sea paths.
+      </p>
+    </noscript>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="rules-title" class="modal-title">RULES</h2>
+        <button id="btn-close-rules" class="modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <ol class="rules-list">
+          <li><span class="rules-num">01</span><span><strong>Land</strong> is primary: connect the two highlighted countries using land borders only.</span></li>
+          <li><span class="rules-num">02</span><span>In <strong>Land + Sea</strong> mode, type the exact <strong>sea name</strong> (e.g. North Sea, Red Sea, Bering Sea) to cross water. Open oceans are excluded.</span></li>
+          <li><span class="rules-num">03</span><span>The white number is the minimum intermediate steps (countries and seas) needed.</span></li>
+          <li><span class="rules-num">04</span><span>Connected guesses draw live white links on the globe; solved routes highlight in red (solid for land, dashed for sea).</span></li>
+          <li><span class="rules-num">05</span><span>Type names to add them—clicking the globe rotates only. Press <strong>/</strong> to focus input and <strong>Enter</strong> to advance after a round.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Summary Modal -->
+  <div id="modal-summary" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="summary-title" class="modal-title">SUMMARY</h2>
+        <button id="btn-close-summary" class="modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="summary-grid">
+          <div class="summary-cell">
+            <span class="summary-label">SCORE</span>
+            <span id="sum-score" class="summary-val">0</span>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">STREAK</span>
+            <span id="sum-streak" class="summary-val">0</span>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">ACCURACY</span>
+            <span id="sum-acc" class="summary-val">0%</span>
+          </div>
+        </div>
+        <div id="sum-rounds" class="summary-rounds"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-copy-summary" class="footer-btn" style="flex: 1;">COPY</button>
+        <button id="btn-new-session" class="primary-btn">NEW RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+         1. AMBIENT AUDIO & MICRO-SFX MODULE (Tone.js, zero external assets)
+         Defaults to ON with Wind preset; activates immediately if browser permits
+         or smoothly on first user interaction unless explicitly muted.
+         ========================================================================= */
+      const AmbientAudio = (() => {
+        const PRESETS = [
+          { id: 'wind',   label: 'Wind' },
+          { id: 'brown',  label: 'Brown' },
+          { id: 'rain',   label: 'Rain' },
+          { id: 'ocean',  label: 'Ocean' },
+          { id: 'drone',  label: 'Drone' },
+          { id: 'pad',    label: 'Pad' },
+          { id: 'focus',  label: 'Focus' },
+          { id: 'chimes', label: 'Chimes' },
+        ];
+
+        let enabled = true;
+        let activePreset = 'wind';
+        let started = false;
+        let masterGain = null;
+        let sfxGain = null;
+        let sfxSynth = null;
+        let activeNodes = [];
+        let activeTimers = [];
+
+        function clearGraph() {
+          activeTimers.forEach((id) => clearTimeout(id));
+          activeTimers = [];
+          activeNodes.forEach((node) => {
+            try { if (typeof node.stop === 'function') node.stop(); } catch (_) {}
+            try { node.dispose(); } catch (_) {}
+          });
+          activeNodes = [];
+        }
+
+        function ensureMaster() {
+          if (masterGain) return;
+          masterGain = new Tone.Gain(0).toDestination();
+          sfxGain = new Tone.Gain(0.14).toDestination();
+          sfxSynth = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.002, decay: 0.045, sustain: 0, release: 0.03 },
+          }).connect(sfxGain);
+        }
+
+        function buildPreset(presetId) {
+          clearGraph();
+          if (!masterGain) return;
+
+          if (presetId === 'wind') {
+            const noise = new Tone.Noise('pink');
+            const bp = new Tone.Filter({ type: 'bandpass', frequency: 420, Q: 2.2 });
+            const lp = new Tone.Filter({ type: 'lowpass', frequency: 900 });
+            const lfoFreq = new Tone.LFO({ frequency: 0.075, min: 220, max: 720 });
+            const gain = new Tone.Gain(0.32);
+            const lfoAmp = new Tone.LFO({ frequency: 0.055, min: 0.14, max: 0.36 });
+            noise.connect(bp);
+            bp.connect(lp);
+            lp.connect(gain);
+            gain.connect(masterGain);
+            lfoFreq.connect(bp.frequency);
+            lfoAmp.connect(gain.gain);
+            noise.start();
+            lfoFreq.start();
+            lfoAmp.start();
+            activeNodes.push(noise, bp, lp, lfoFreq, gain, lfoAmp);
+            return;
+          }
+
+          if (presetId === 'brown') {
+            const noise = new Tone.Noise('brown');
+            const lp = new Tone.Filter({ type: 'lowpass', frequency: 340, rolloff: -24 });
+            const lfo = new Tone.LFO({ frequency: 0.06, min: 210, max: 460 });
+            const gain = new Tone.Gain(0.34);
+            noise.connect(lp);
+            lp.connect(gain);
+            gain.connect(masterGain);
+            lfo.connect(lp.frequency);
+            noise.start();
+            lfo.start();
+            activeNodes.push(noise, lp, lfo, gain);
+            return;
+          }
+
+          if (presetId === 'rain') {
+            const pink = new Tone.Noise('pink');
+            const hp = new Tone.Filter({ type: 'highpass', frequency: 950 });
+            const lp = new Tone.Filter({ type: 'lowpass', frequency: 3800 });
+            const lfo = new Tone.LFO({ frequency: 0.09, min: 2400, max: 4200 });
+            const gain = new Tone.Gain(0.14);
+            pink.connect(hp);
+            hp.connect(lp);
+            lp.connect(gain);
+            gain.connect(masterGain);
+            lfo.connect(lp.frequency);
+            pink.start();
+            lfo.start();
+            activeNodes.push(pink, hp, lp, lfo, gain);
+            return;
+          }
+
+          if (presetId === 'ocean') {
+            const brown = new Tone.Noise('brown');
+            const lp = new Tone.Filter({ type: 'lowpass', frequency: 480 });
+            const swellGain = new Tone.Gain(0.22);
+            const waveLfo = new Tone.LFO({ frequency: 0.11, min: 0.07, max: 0.36 });
+            const filterLfo = new Tone.LFO({ frequency: 0.11, min: 220, max: 760 });
+            brown.connect(lp);
+            lp.connect(swellGain);
+            swellGain.connect(masterGain);
+            waveLfo.connect(swellGain.gain);
+            filterLfo.connect(lp.frequency);
+            brown.start();
+            waveLfo.start();
+            filterLfo.start();
+            activeNodes.push(brown, lp, swellGain, waveLfo, filterLfo);
+            return;
+          }
+
+          if (presetId === 'drone') {
+            const lp = new Tone.Filter({ type: 'lowpass', frequency: 460 });
+            const gain = new Tone.Gain(0.15);
+            lp.connect(gain);
+            gain.connect(masterGain);
+            const freqs = [110, 164.81, 220.4];
+            freqs.forEach((f) => {
+              const osc = new Tone.Oscillator({ type: 'sine', frequency: f });
+              osc.connect(lp);
+              osc.start();
+              activeNodes.push(osc);
+            });
+            const lfo = new Tone.LFO({ frequency: 0.05, min: 280, max: 560 });
+            lfo.connect(lp.frequency);
+            lfo.start();
+            activeNodes.push(lp, gain, lfo);
+            return;
+          }
+
+          if (presetId === 'pad') {
+            const reverb = new Tone.Reverb({ decay: 5.5, wet: 0.55 });
+            const lp = new Tone.Filter({ type: 'lowpass', frequency: 680 });
+            const gain = new Tone.Gain(0.11);
+            lp.connect(reverb);
+            reverb.connect(gain);
+            gain.connect(masterGain);
+            const chord = [130.81, 164.81, 196.0, 246.94, 293.66];
+            chord.forEach((f, idx) => {
+              const osc = new Tone.Oscillator({ type: 'triangle', frequency: f + (idx % 2 ? 0.3 : -0.2) });
+              const oscGain = new Tone.Gain(0.24);
+              osc.connect(oscGain);
+              oscGain.connect(lp);
+              osc.start();
+              activeNodes.push(osc, oscGain);
+            });
+            const lfo = new Tone.LFO({ frequency: 0.04, min: 380, max: 820 });
+            lfo.connect(lp.frequency);
+            lfo.start();
+            activeNodes.push(reverb, lp, gain, lfo);
+            return;
+          }
+
+          if (presetId === 'focus') {
+            const merger = new Tone.Merge();
+            const gain = new Tone.Gain(0.11);
+            const left = new Tone.Oscillator({ type: 'sine', frequency: 180 });
+            const right = new Tone.Oscillator({ type: 'sine', frequency: 184 });
+            left.connect(merger, 0, 0);
+            right.connect(merger, 0, 1);
+            merger.connect(gain);
+            gain.connect(masterGain);
+            left.start();
+            right.start();
+            activeNodes.push(merger, gain, left, right);
+            return;
+          }
+
+          if (presetId === 'chimes') {
+            const bed = new Tone.Noise('brown');
+            const bedLp = new Tone.Filter({ type: 'lowpass', frequency: 240 });
+            const bedGain = new Tone.Gain(0.14);
+            bed.connect(bedLp);
+            bedLp.connect(bedGain);
+            bedGain.connect(masterGain);
+            bed.start();
+
+            const delay = new Tone.FeedbackDelay({ delayTime: 0.45, feedback: 0.35, wet: 0.4 });
+            const chimeGain = new Tone.Gain(0.14);
+            const synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.04, decay: 1.6, sustain: 0, release: 2.2 },
+            });
+            synth.connect(delay);
+            delay.connect(chimeGain);
+            chimeGain.connect(masterGain);
+            activeNodes.push(bed, bedLp, bedGain, delay, chimeGain, synth);
+
+            const notes = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
+            const scheduleChime = () => {
+              if (!enabled || activePreset !== 'chimes') return;
+              const note = notes[Math.floor(Math.random() * notes.length)];
+              try { synth.triggerAttackRelease(note, '2n'); } catch (_) {}
+              const tid = setTimeout(scheduleChime, 2600 + Math.random() * 4200);
+              activeTimers.push(tid);
+            };
+            const firstTid = setTimeout(scheduleChime, 900);
+            activeTimers.push(firstTid);
+          }
+        }
+
+        async function startIfEnabled() {
+          if (!enabled || typeof Tone === 'undefined') return false;
+          try {
+            if (Tone.context.state !== 'running') {
+              await Tone.start();
+            }
+            if (Tone.context.state !== 'running') return false;
+            ensureMaster();
+            if (!started) {
+              buildPreset(activePreset);
+              started = true;
+            }
+            masterGain.gain.cancelScheduledValues(Tone.now());
+            masterGain.gain.rampTo(0.85, 0.9);
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+
+        async function toggle() {
+          enabled = !enabled;
+          if (enabled) {
+            await startIfEnabled();
+          } else if (masterGain) {
+            masterGain.gain.cancelScheduledValues(Tone.now());
+            masterGain.gain.rampTo(0, 0.35);
+            setTimeout(() => {
+              if (!enabled) {
+                clearGraph();
+                started = false;
+              }
+            }, 400);
+          }
+          return enabled;
+        }
+
+        async function setPreset(presetId) {
+          if (!PRESETS.some((p) => p.id === presetId)) return;
+          activePreset = presetId;
+          if (!enabled) {
+            enabled = true;
+          }
+          if (typeof Tone === 'undefined') return;
+          try {
+            if (Tone.context.state !== 'running') {
+              await Tone.start();
+            }
+            ensureMaster();
+            masterGain.gain.cancelScheduledValues(Tone.now());
+            masterGain.gain.rampTo(0, 0.2);
+            setTimeout(() => {
+              if (!enabled) return;
+              buildPreset(activePreset);
+              started = true;
+              masterGain.gain.rampTo(0.85, 0.7);
+            }, 220);
+          } catch (_) {}
+        }
+
+        function playSfx(type) {
+          if (!enabled || !sfxSynth || typeof Tone === 'undefined' || Tone.context.state !== 'running') return;
+          const now = Tone.now();
+          try {
+            if (type === 'tick') {
+              sfxSynth.triggerAttackRelease('G5', 0.025, now, 0.22);
+            } else if (type === 'optimal') {
+              sfxSynth.triggerAttackRelease('C6', 0.04, now, 0.32);
+            } else if (type === 'close') {
+              sfxSynth.triggerAttackRelease('A5', 0.04, now, 0.25);
+            } else if (type === 'off') {
+              sfxSynth.triggerAttackRelease('D4', 0.05, now, 0.28);
+            } else if (type === 'hint') {
+              sfxSynth.triggerAttackRelease('E5', 0.035, now, 0.24);
+              sfxSynth.triggerAttackRelease('B5', 0.04, now + 0.055, 0.24);
+            } else if (type === 'solve') {
+              sfxSynth.triggerAttackRelease('C5', 0.04, now, 0.26);
+              sfxSynth.triggerAttackRelease('G5', 0.04, now + 0.06, 0.28);
+              sfxSynth.triggerAttackRelease('C6', 0.08, now + 0.12, 0.34);
+            }
+          } catch (_) {}
+        }
+
+        function armAutoStart() {
+          startIfEnabled().then((ok) => {
+            if (ok) return;
+            const unlock = () => {
+              if (enabled) startIfEnabled();
+              window.removeEventListener('pointerdown', unlock);
+              window.removeEventListener('keydown', unlock);
+            };
+            window.addEventListener('pointerdown', unlock, { passive: true });
+            window.addEventListener('keydown', unlock, { passive: true });
+          });
+        }
+
+        return {
+          PRESETS,
+          isEnabled: () => enabled,
+          getPreset: () => activePreset,
+          getPresetLabel: () => (PRESETS.find((p) => p.id === activePreset) || PRESETS[0]).label,
+          toggle,
+          setPreset,
+          playSfx,
+          armAutoStart,
+        };
+      })();
+
+      /* =========================================================================
+         2. INLINE QUATERNION TRACKBALL ENGINE (Versor math, zero external CDN)
+         ========================================================================= */
+      const Versor = (() => {
+        const RAD = Math.PI / 180;
+        const DEG = 180 / Math.PI;
+
+        function cartesian(e) {
+          const l = e[0] * RAD;
+          const p = e[1] * RAD;
+          const cp = Math.cos(p);
+          return [cp * Math.cos(l), cp * Math.sin(l), Math.sin(p)];
+        }
+
+        function fromAngles(e) {
+          const l = (e[0] / 2) * RAD;
+          const p = (e[1] / 2) * RAD;
+          const g = ((e[2] || 0) / 2) * RAD;
+          const sl = Math.sin(l), cl = Math.cos(l);
+          const sp = Math.sin(p), cp = Math.cos(p);
+          const sg = Math.sin(g), cg = Math.cos(g);
+          return [
+            cl * cp * cg + sl * sp * sg,
+            sl * cp * cg - cl * sp * sg,
+            cl * sp * cg + sl * cp * sg,
+            cl * cp * sg - sl * sp * cg,
+          ];
+        }
+
+        function toAngles(q) {
+          return [
+            Math.atan2(2 * (q[0] * q[1] + q[2] * q[3]), 1 - 2 * (q[1] * q[1] + q[2] * q[2])) * DEG,
+            Math.asin(Math.max(-1, Math.min(1, 2 * (q[0] * q[2] - q[3] * q[1])))) * DEG,
+            Math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] * q[2] + q[3] * q[3])) * DEG,
+          ];
+        }
+
+        function multiply(a, b) {
+          return [
+            a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+            a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+            a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+            a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+          ];
+        }
+
+        function delta(v0, v1) {
+          const w = [
+            v0[1] * v1[2] - v0[2] * v1[1],
+            v0[2] * v1[0] - v0[0] * v1[2],
+            v0[0] * v1[1] - v0[1] * v1[0],
+          ];
+          const l = Math.hypot(w[0], w[1], w[2]);
+          if (!l) return [1, 0, 0, 0];
+          const dot = Math.max(-1, Math.min(1, v0[0] * v1[0] + v0[1] * v1[1] + v0[2] * v1[2]));
+          const t = Math.acos(dot) / 2;
+          const s = Math.sin(t);
+          return [Math.cos(t), (w[2] / l) * s, (-w[1] / l) * s, (w[0] / l) * s];
+        }
+
+        function interpolate(a, b) {
+          let bx = b[0], by = b[1], bz = b[2], bw = b[3];
+          let d = a[0] * bx + a[1] * by + a[2] * bz + a[3] * bw;
+          if (d < 0) { bx = -bx; by = -by; bz = -bz; bw = -bw; d = -d; }
+          if (d > 0.9995) {
+            return (t) => {
+              const q = [
+                a[0] + t * (bx - a[0]),
+                a[1] + t * (by - a[1]),
+                a[2] + t * (bz - a[2]),
+                a[3] + t * (bw - a[3]),
+              ];
+              const m = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+              return [q[0] / m, q[1] / m, q[2] / m, q[3] / m];
+            };
+          }
+          const th = Math.acos(Math.max(-1, Math.min(1, d)));
+          const s = Math.sin(th);
+          return (t) => {
+            const k0 = Math.sin((1 - t) * th) / s;
+            const k1 = Math.sin(t * th) / s;
+            return [
+              a[0] * k0 + bx * k1,
+              a[1] * k0 + by * k1,
+              a[2] * k0 + bz * k1,
+              a[3] * k0 + bw * k1,
+            ];
+          };
+        }
+
+        return { cartesian, fromAngles, toAngles, multiply, delta, interpolate };
+      })();
+
+      /* =========================================================================
+         3. GEOGRAPHY TOPOLOGY, ALIASES, LAND BORDERS & EXPLICIT NAMED SEAS
+         ========================================================================= */
+      const NAME_MAP = {
+        'United States of America': 'United States',
+        'Dem. Rep. Congo': 'DR Congo',
+        'Congo': 'Republic of the Congo',
+        'Central African Rep.': 'Central African Republic',
+        'S. Sudan': 'South Sudan',
+        'Eq. Guinea': 'Equatorial Guinea',
+        'Bosnia and Herz.': 'Bosnia and Herzegovina',
+        'Czechia': 'Czech Republic',
+        'Macedonia': 'North Macedonia',
+        'Turkey': 'Türkiye',
+        'Dominican Rep.': 'Dominican Republic',
+        'Solomon Is.': 'Solomon Islands',
+        'W. Sahara': 'Western Sahara',
+        'Côte d\'Ivoire': 'Ivory Coast',
+        'eSwatini': 'Eswatini',
+        'Swaziland': 'Eswatini',
+        'Falkland Is.': 'Falkland Islands',
+        'Somaliland': 'Somalia',
+        'N. Cyprus': 'Cyprus',
+        'South Korea': 'South Korea',
+        'North Korea': 'North Korea',
+        'Korea, South': 'South Korea',
+        'Korea, North': 'North Korea',
+        'Lao PDR': 'Laos',
+        'Viet Nam': 'Vietnam',
+        'Myanmar': 'Myanmar',
+        'Russian Federation': 'Russia',
+        'Syrian Arab Republic': 'Syria',
+        'Iran (Islamic Republic of)': 'Iran',
+        'Moldova': 'Moldova',
+        'Tanzania': 'Tanzania',
+        'United Republic of Tanzania': 'Tanzania',
+        'Brunei Darussalam': 'Brunei',
+        'Timor-Leste': 'Timor-Leste',
+        'East Timor': 'Timor-Leste',
+      };
+
+      const EXCLUDED_TERRITORIES = new Set([
+        'Antarctica',
+        'Fr. S. Antarctic Lands',
+        'Falkland Islands',
+      ]);
+
+      const ALIASES = {
+        'United States': ['USA', 'US', 'America', 'United States of America'],
+        'United Kingdom': ['UK', 'Britain', 'Great Britain', 'England'],
+        'Türkiye': ['Turkey', 'Turkiye'],
+        'DR Congo': ['DRC', 'Democratic Republic of the Congo', 'Zaire'],
+        'Republic of the Congo': ['Congo-Brazzaville', 'Congo'],
+        'Ivory Coast': ['Cote d\'Ivoire', 'Côte d\'Ivoire'],
+        'Czech Republic': ['Czechia'],
+        'North Macedonia': ['Macedonia'],
+        'Bosnia and Herzegovina': ['Bosnia', 'BiH'],
+        'United Arab Emirates': ['UAE', 'Emirates'],
+        'South Korea': ['ROK', 'Korea'],
+        'North Korea': ['DPRK'],
+        'Myanmar': ['Burma'],
+        'Eswatini': ['Swaziland'],
+        'Timor-Leste': ['East Timor'],
+        'Netherlands': ['Holland'],
+        'Russia': ['Russian Federation'],
+        'China': ['PRC'],
+        'Iran': ['Persia'],
+        'Central African Republic': ['CAR'],
+        'South Africa': ['RSA'],
+        'Papua New Guinea': ['PNG'],
+        'Dominican Republic': ['DR'],
+        'Trinidad and Tobago': ['Trinidad'],
+      };
+
+      const BLOCKED_OCEANS = new Set([
+        'pacific', 'pacific ocean', 'north pacific', 'south pacific',
+        'atlantic', 'atlantic ocean', 'north atlantic', 'south atlantic',
+        'indian', 'indian ocean',
+        'arctic', 'arctic ocean',
+        'southern', 'southern ocean', 'antarctic ocean',
+      ]);
+
+      const ADD_LAND_EDGES = [
+        ['Azerbaijan', 'Türkiye'],
+        ['Russia', 'North Korea'],
+        ['Russia', 'Poland'],
+        ['Russia', 'Lithuania'],
+        ['Croatia', 'Montenegro'],
+        ['Egypt', 'Palestine'],
+        ['Israel', 'Palestine'],
+        ['Jordan', 'Palestine'],
+        ['Botswana', 'Zambia'],
+        ['Namibia', 'Zambia'],
+        ['Zimbabwe', 'Botswana'],
+        ['France', 'Netherlands'],
+        ['Singapore', 'Malaysia'],
+        ['Denmark', 'Sweden'],
+        ['United Kingdom', 'Ireland'],
+      ];
+
+      const REMOVE_LAND_EDGES = [
+        ['France', 'Brazil'],
+        ['France', 'Suriname'],
+        ['Spain', 'Morocco'],
+      ];
+
+      const NAMED_SEAS = [
+        { name: 'Mediterranean Sea', aliases: ['Mediterranean', 'Med Sea'], coords: [18.0, 35.2], countries: ['Spain', 'France', 'Italy', 'Slovenia', 'Croatia', 'Bosnia and Herzegovina', 'Montenegro', 'Albania', 'Greece', 'Türkiye', 'Syria', 'Lebanon', 'Israel', 'Palestine', 'Egypt', 'Libya', 'Tunisia', 'Algeria', 'Morocco', 'Cyprus', 'Malta'] },
+        { name: 'Adriatic Sea', aliases: ['Adriatic'], coords: [15.8, 42.8], countries: ['Italy', 'Slovenia', 'Croatia', 'Bosnia and Herzegovina', 'Montenegro', 'Albania'] },
+        { name: 'Aegean Sea', aliases: ['Aegean'], coords: [25.0, 38.5], countries: ['Greece', 'Türkiye'] },
+        { name: 'Black Sea', aliases: ['Black'], coords: [34.0, 43.2], countries: ['Ukraine', 'Russia', 'Georgia', 'Türkiye', 'Bulgaria', 'Romania'] },
+        { name: 'Caspian Sea', aliases: ['Caspian'], coords: [50.8, 41.6], countries: ['Russia', 'Kazakhstan', 'Turkmenistan', 'Iran', 'Azerbaijan'] },
+        { name: 'North Sea', aliases: ['North'], coords: [3.2, 56.2], countries: ['United Kingdom', 'France', 'Belgium', 'Netherlands', 'Germany', 'Denmark', 'Norway'] },
+        { name: 'Baltic Sea', aliases: ['Baltic'], coords: [19.8, 57.8], countries: ['Sweden', 'Finland', 'Russia', 'Estonia', 'Latvia', 'Lithuania', 'Poland', 'Germany', 'Denmark'] },
+        { name: 'Irish Sea', aliases: ['Irish'], coords: [-4.8, 53.6], countries: ['United Kingdom', 'Ireland'] },
+        { name: 'Celtic Sea', aliases: ['Celtic'], coords: [-7.5, 50.6], countries: ['United Kingdom', 'Ireland', 'France'] },
+        { name: 'Norwegian Sea', aliases: ['Norwegian'], coords: [3.0, 67.5], countries: ['Norway', 'Iceland'] },
+        { name: 'Barents Sea', aliases: ['Barents'], coords: [38.0, 73.5], countries: ['Norway', 'Russia'] },
+        { name: 'Greenland Sea', aliases: ['Greenland'], coords: [-10.0, 73.0], countries: ['Greenland', 'Iceland', 'Norway'] },
+        { name: 'Labrador Sea', aliases: ['Labrador'], coords: [-52.0, 58.0], countries: ['Canada', 'Greenland'] },
+        { name: 'Red Sea', aliases: ['Red'], coords: [38.5, 20.5], countries: ['Egypt', 'Sudan', 'Eritrea', 'Djibouti', 'Yemen', 'Saudi Arabia', 'Jordan', 'Israel'] },
+        { name: 'Arabian Sea', aliases: ['Arabian'], coords: [64.0, 16.0], countries: ['India', 'Pakistan', 'Iran', 'Oman', 'Yemen', 'Somalia'] },
+        { name: 'Laccadive Sea', aliases: ['Laccadive', 'Lakshadweep Sea'], coords: [76.5, 8.2], countries: ['India', 'Sri Lanka'] },
+        { name: 'Andaman Sea', aliases: ['Andaman'], coords: [96.0, 10.6], countries: ['India', 'Myanmar', 'Thailand', 'Malaysia', 'Indonesia'] },
+        { name: 'South China Sea', aliases: ['South China', 'West Philippine Sea'], coords: [114.0, 13.5], countries: ['China', 'Taiwan', 'Philippines', 'Malaysia', 'Brunei', 'Indonesia', 'Singapore', 'Vietnam', 'Cambodia', 'Thailand'] },
+        { name: 'East China Sea', aliases: ['East China'], coords: [125.5, 29.0], countries: ['China', 'South Korea', 'Japan', 'Taiwan'] },
+        { name: 'Yellow Sea', aliases: ['Yellow', 'West Sea'], coords: [123.0, 36.2], countries: ['China', 'North Korea', 'South Korea'] },
+        { name: 'Sea of Japan', aliases: ['East Sea', 'Japan Sea'], coords: [134.5, 40.0], countries: ['Japan', 'South Korea', 'North Korea', 'Russia'] },
+        { name: 'Sea of Okhotsk', aliases: ['Okhotsk Sea', 'Okhotsk'], coords: [148.5, 53.5], countries: ['Russia', 'Japan'] },
+        { name: 'Bering Sea', aliases: ['Bering'], coords: [-178.0, 58.0], countries: ['Russia', 'United States'] },
+        { name: 'Philippine Sea', aliases: ['Philippine'], coords: [134.0, 20.5], countries: ['Japan', 'Taiwan', 'Philippines'] },
+        { name: 'Celebes Sea', aliases: ['Celebes', 'Sulawesi Sea'], coords: [122.0, 3.0], countries: ['Indonesia', 'Malaysia', 'Philippines'] },
+        { name: 'Timor Sea', aliases: ['Timor'], coords: [127.0, -10.5], countries: ['Indonesia', 'Timor-Leste', 'Australia'] },
+        { name: 'Arafura Sea', aliases: ['Arafura'], coords: [135.5, -9.2], countries: ['Indonesia', 'Timor-Leste', 'Papua New Guinea', 'Australia'] },
+        { name: 'Coral Sea', aliases: ['Coral'], coords: [155.0, -17.5], countries: ['Australia', 'Papua New Guinea', 'Solomon Islands', 'Vanuatu', 'New Caledonia'] },
+        { name: 'Tasman Sea', aliases: ['Tasman'], coords: [160.5, -37.5], countries: ['Australia', 'New Zealand'] },
+        { name: 'Caribbean Sea', aliases: ['Caribbean'], coords: [-75.5, 15.5], countries: ['Mexico', 'Belize', 'Guatemala', 'Honduras', 'Nicaragua', 'Costa Rica', 'Panama', 'Colombia', 'Venezuela', 'Trinidad and Tobago', 'Cuba', 'Jamaica', 'Haiti', 'Dominican Republic', 'Puerto Rico'] },
+      ];
+
+      /* =========================================================================
+         4. PRNG, STORAGE & APPLICATION STATE
+         ========================================================================= */
+      const RECENT_PAIRS_KEY = 'spot_the_path_recent_pairs_v5';
+      const COUNTRY_DECK_KEY = 'spot_the_path_country_deck_v5';
+      const STATS_KEY = 'spot_the_path_stats_v2';
+      const DAILY_PREFIX = 'spot_the_path_daily_v5_';
+
+      const state = {
+        mode: 'endless',
+        routeFilter: 'land',
+        showSeaLanes: true,
+        countries: new Map(),
+        seas: new Map(),
+        seaLanesGeo: null,
+        allFeatures: [],
+        playableNames: [],
+        distMap: new Map(),
+        allPairsByHops: new Map(),
+        countryDeck: [],
+        recentPairs: [],
+        rounds: [],
+        currentRoundIdx: 0,
+        totalScore: 0,
+        stats: { streak: 0, bestStreak: 0, optimalGuesses: 0, totalGuesses: 0 },
+        fuse: null,
+        acResults: [],
+        acIndex: -1,
+      };
+
+      function cryptoRand() {
+        const buf = new Uint32Array(1);
+        window.crypto.getRandomValues(buf);
+        return buf[0] / 4294967296;
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function pairKey(a, b) {
+        return a < b ? `${a}|${b}` : `${b}|${a}`;
+      }
+
+      function isSea(name) {
+        return state.seas.has(name);
+      }
+
+      function getNodeCoords(name) {
+        const c = state.countries.get(name);
+        if (c) return c.centroid;
+        const s = state.seas.get(name);
+        return s ? s.coords : null;
+      }
+
+      function getNeighbors(name) {
+        const c = state.countries.get(name);
+        if (c) return state.routeFilter === 'land' ? c.landNeighbors : c.allNeighbors;
+        if (state.routeFilter === 'all') {
+          const s = state.seas.get(name);
+          if (s) return s.neighbors;
+        }
+        return null;
+      }
+
+      function isSeaHop(a, b) {
+        return isSea(a) || isSea(b);
+      }
+
+      function loadPersistence() {
+        try {
+          const rp = JSON.parse(localStorage.getItem(RECENT_PAIRS_KEY) || '[]');
+          if (Array.isArray(rp)) state.recentPairs = rp.slice(-90);
+        } catch (_) {}
+        try {
+          const st = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
+          if (st && typeof st === 'object') {
+            state.stats = {
+              streak: Number(st.streak) || 0,
+              bestStreak: Number(st.bestStreak) || 0,
+              optimalGuesses: Number(st.optimalGuesses) || 0,
+              totalGuesses: Number(st.totalGuesses) || 0,
+            };
+          }
+        } catch (_) {}
+      }
+
+      function saveStats() {
+        try { localStorage.setItem(STATS_KEY, JSON.stringify(state.stats)); } catch (_) {}
+      }
+
+      function recordRecentPair(a, b) {
+        const k = pairKey(a, b);
+        state.recentPairs.push(k);
+        if (state.recentPairs.length > 90) state.recentPairs = state.recentPairs.slice(-90);
+        try { localStorage.setItem(RECENT_PAIRS_KEY, JSON.stringify(state.recentPairs)); } catch (_) {}
+      }
+
+      function loadCountryDeck() {
+        const key = `${COUNTRY_DECK_KEY}_${state.routeFilter}`;
+        try {
+          const raw = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(raw)) {
+            return raw.filter((n) => state.playableNames.includes(n));
+          }
+        } catch (_) {}
+        return [];
+      }
+
+      function saveCountryDeck(deck) {
+        const key = `${COUNTRY_DECK_KEY}_${state.routeFilter}`;
+        try { localStorage.setItem(key, JSON.stringify(deck)); } catch (_) {}
+      }
+
+      function shuffle(arr, rng = cryptoRand) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+      }
+
+      /* =========================================================================
+         5. GRAPH PATHFINDING & PAIR GENERATION
+         ========================================================================= */
+      function bfsDistances(startName) {
+        const dist = new Map([[startName, 0]]);
+        const queue = [startName];
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          const d = dist.get(cur);
+          const nbrs = getNeighbors(cur);
+          if (!nbrs) continue;
+          for (const next of nbrs) {
+            if (!dist.has(next)) {
+              dist.set(next, d + 1);
+              queue.push(next);
+            }
+          }
+        }
+        return dist;
+      }
+
+      function findShortestPath(startName, endName, allowedSet = null) {
+        const parent = new Map([[startName, null]]);
+        const queue = [startName];
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          if (cur === endName) break;
+          const nbrs = getNeighbors(cur);
+          if (!nbrs) continue;
+          for (const next of nbrs) {
+            if (allowedSet && !allowedSet.has(next)) continue;
+            if (!parent.has(next)) {
+              parent.set(next, cur);
+              queue.push(next);
+            }
+          }
+        }
+        if (!parent.has(endName)) return null;
+        const path = [];
+        let cur = endName;
+        while (cur !== null) {
+          path.push(cur);
+          cur = parent.get(cur);
+        }
+        return path.reverse();
+      }
+
+      function rebuildRoutingIndex() {
+        state.distMap.clear();
+        state.allPairsByHops.clear();
+        const countryNames = Array.from(state.countries.keys());
+        const playableSet = new Set();
+
+        for (const name of countryNames) {
+          const d = bfsDistances(name);
+          state.distMap.set(name, d);
+        }
+
+        for (let i = 0; i < countryNames.length; i++) {
+          const a = countryNames[i];
+          const dA = state.distMap.get(a);
+          for (let j = i + 1; j < countryNames.length; j++) {
+            const b = countryNames[j];
+            const dist = dA.get(b);
+            if (!dist) continue;
+            const hops = dist - 1;
+            if (hops >= 2 && hops <= 9) {
+              playableSet.add(a);
+              playableSet.add(b);
+              if (!state.allPairsByHops.has(hops)) state.allPairsByHops.set(hops, []);
+              state.allPairsByHops.get(hops).push([a, b]);
+            }
+          }
+        }
+
+        state.playableNames = Array.from(playableSet).sort();
+        state.countryDeck = loadCountryDeck();
+        rebuildSearchIndex();
+      }
+
+      function rebuildSearchIndex() {
+        const items = [];
+        for (const [name] of state.countries) {
+          items.push({ name, type: 'country', aliases: (ALIASES[name] || []).join(' ') });
+        }
+        if (state.routeFilter === 'all') {
+          for (const [name, sea] of state.seas) {
+            items.push({ name, type: 'sea', aliases: (sea.aliases || []).join(' ') });
+          }
+        }
+        state.fuse = new Fuse(items, {
+          keys: [
+            { name: 'name', weight: 0.72 },
+            { name: 'aliases', weight: 0.28 },
+          ],
+          threshold: 0.34,
+          ignoreLocation: true,
+        });
+      }
+
+      function drawFromDeck(excludeSet) {
+        if (state.countryDeck.length < 2) {
+          state.countryDeck = shuffle(state.playableNames, cryptoRand);
+        }
+        for (let i = 0; i < state.countryDeck.length; i++) {
+          const candidate = state.countryDeck[i];
+          if (!excludeSet.has(candidate)) {
+            state.countryDeck.splice(i, 1);
+            saveCountryDeck(state.countryDeck);
+            return candidate;
+          }
+        }
+        state.countryDeck = shuffle(state.playableNames, cryptoRand);
+        const picked = state.countryDeck.shift();
+        saveCountryDeck(state.countryDeck);
+        return picked;
+      }
+
+      function pickEndlessRound(roundIdx) {
+        const hopBands = [
+          [2, 3],
+          [3, 4],
+          [3, 5],
+          [4, 6],
+          [4, 7],
+        ];
+        const [minH, maxH] = hopBands[roundIdx % hopBands.length];
+        const recentSet = new Set(state.recentPairs);
+        const usedEndpoints = new Set();
+        const prev = state.rounds[state.rounds.length - 1];
+        if (prev) {
+          usedEndpoints.add(prev.start);
+          usedEndpoints.add(prev.end);
+        }
+
+        for (let attempt = 0; attempt < 25; attempt++) {
+          const anchor = drawFromDeck(usedEndpoints);
+          if (!anchor) break;
+          const distFromAnchor = state.distMap.get(anchor);
+          if (!distFromAnchor) continue;
+          const candidates = [];
+          for (const [other, d] of distFromAnchor) {
+            if (!state.countries.has(other) || other === anchor || usedEndpoints.has(other)) continue;
+            const hops = d - 1;
+            if (hops >= minH && hops <= maxH && !recentSet.has(pairKey(anchor, other))) {
+              candidates.push({ other, hops });
+            }
+          }
+          if (candidates.length > 0) {
+            const pick = candidates[Math.floor(cryptoRand() * candidates.length)];
+            const idx = state.countryDeck.indexOf(pick.other);
+            if (idx !== -1) {
+              state.countryDeck.splice(idx, 1);
+              saveCountryDeck(state.countryDeck);
+            }
+            const flip = cryptoRand() < 0.5;
+            const start = flip ? anchor : pick.other;
+            const end = flip ? pick.other : anchor;
+            return createRoundObject(start, end, pick.hops);
+          }
+        }
+
+        const pool = [];
+        for (let h = minH; h <= maxH; h++) {
+          const list = state.allPairsByHops.get(h) || [];
+          for (const [a, b] of list) {
+            if (!recentSet.has(pairKey(a, b))) pool.push([a, b, h]);
+          }
+        }
+        const finalPool = pool.length ? pool : (state.allPairsByHops.get(3) || state.allPairsByHops.get(2) || []).map(([a, b]) => [a, b, 3]);
+        const chosen = finalPool[Math.floor(cryptoRand() * finalPool.length)];
+        const flip = cryptoRand() < 0.5;
+        return createRoundObject(flip ? chosen[0] : chosen[1], flip ? chosen[1] : chosen[0], chosen[2]);
+      }
+
+      function generateDailyRounds() {
+        const seed = hashString(`bordertrace-${todayKey()}-${state.routeFilter}`);
+        const rng = mulberry32(seed);
+        const hopBands = [[2, 3], [3, 4], [4, 5], [4, 6], [5, 7]];
+        const used = new Set();
+        const rounds = [];
+
+        for (let r = 0; r < 5; r++) {
+          const [minH, maxH] = hopBands[r];
+          const pool = [];
+          for (let h = minH; h <= maxH; h++) {
+            const list = state.allPairsByHops.get(h) || [];
+            for (const [a, b] of list) {
+              if (!used.has(a) && !used.has(b)) pool.push([a, b, h]);
+            }
+          }
+          const src = pool.length ? pool : (state.allPairsByHops.get(3) || []).map(([a, b]) => [a, b, 3]);
+          const pick = src[Math.floor(rng() * src.length)];
+          const flip = rng() < 0.5;
+          const start = flip ? pick[0] : pick[1];
+          const end = flip ? pick[1] : pick[0];
+          used.add(start);
+          used.add(end);
+          rounds.push(createRoundObject(start, end, pick[2]));
+        }
+        return rounds;
+      }
+
+      function createRoundObject(start, end) {
+        const optimalPath = findShortestPath(start, end) || [start, end];
+        return {
+          start,
+          end,
+          optimalHops: optimalPath.length - 2,
+          optimalPath,
+          guesses: [],
+          hintsUsed: 0,
+          status: 'active',
+          score: 0,
+          winningPath: null,
+        };
+      }
+
+      function computeMaxRoundPoints(round) {
+        const hintPenalty = round.hintsUsed * 200;
+        const extraGuesses = Math.max(0, round.guesses.length - round.optimalHops);
+        const guessPenalty = extraGuesses * 60;
+        return Math.max(100, 1000 - hintPenalty - guessPenalty);
+      }
+
+      function evaluateGuessTier(round, nodeName) {
+        const dStart = state.distMap.get(round.start)?.get(nodeName);
+        const dEnd = state.distMap.get(round.end)?.get(nodeName);
+        const optDist = round.optimalHops + 1;
+        if (dStart == null || dEnd == null) return 'off';
+        const detour = (dStart + dEnd) - optDist;
+        if (detour <= 0) return 'optimal';
+        if (detour <= 2) return 'close';
+        return 'off';
+      }
+
+      function computeActivePartialEdges(round) {
+        const activeNodes = new Set([round.start, round.end]);
+        round.guesses.forEach((g) => activeNodes.add(g.name));
+
+        const anchored = new Set();
+        for (const seed of [round.start, round.end]) {
+          const q = [seed];
+          anchored.add(seed);
+          let head = 0;
+          while (head < q.length) {
+            const cur = q[head++];
+            const nbrs = getNeighbors(cur);
+            if (!nbrs) continue;
+            for (const n of nbrs) {
+              if (activeNodes.has(n) && !anchored.has(n)) {
+                anchored.add(n);
+                q.push(n);
+              }
+            }
+          }
+        }
+
+        const edges = [];
+        const seen = new Set();
+        for (const a of activeNodes) {
+          const nbrs = getNeighbors(a);
+          if (!nbrs) continue;
+          for (const b of nbrs) {
+            if (!activeNodes.has(b)) continue;
+            const k = pairKey(a, b);
+            if (seen.has(k)) continue;
+            seen.add(k);
+            edges.push({
+              a,
+              b,
+              isSea: isSeaHop(a, b),
+              anchored: anchored.has(a) && anchored.has(b),
+            });
+          }
+        }
+        return edges;
+      }
+
+      function findBridgeHint(round) {
+        const active = new Set([round.start, round.end]);
+        round.guesses.forEach((g) => active.add(g.name));
+
+        const expandComponent = (seed) => {
+          const comp = new Set([seed]);
+          const q = [seed];
+          let h = 0;
+          while (h < q.length) {
+            const cur = q[h++];
+            const nbrs = getNeighbors(cur);
+            if (!nbrs) continue;
+            for (const n of nbrs) {
+              if (active.has(n) && !comp.has(n)) {
+                comp.add(n);
+                q.push(n);
+              }
+            }
+          }
+          return comp;
+        };
+
+        const startComp = expandComponent(round.start);
+        const endComp = expandComponent(round.end);
+
+        const parent = new Map();
+        const q = [];
+        for (const s of startComp) {
+          parent.set(s, null);
+          q.push(s);
+        }
+        let h = 0;
+        let hit = null;
+        while (h < q.length) {
+          const cur = q[h++];
+          if (endComp.has(cur)) {
+            hit = cur;
+            break;
+          }
+          const nbrs = getNeighbors(cur);
+          if (!nbrs) continue;
+          for (const n of nbrs) {
+            if (!parent.has(n)) {
+              parent.set(n, cur);
+              q.push(n);
+            }
+          }
+        }
+
+        if (hit) {
+          const chain = [];
+          let cur = hit;
+          while (cur !== null) {
+            chain.push(cur);
+            cur = parent.get(cur);
+          }
+          chain.reverse();
+          for (const node of chain) {
+            if (!active.has(node)) return node;
+          }
+        }
+
+        for (const node of round.optimalPath) {
+          if (!active.has(node)) return node;
+        }
+        return null;
+      }
+
+      /* =========================================================================
+         6. HIGH-DPI 3D ORTHOGRAPHIC GLOBE ENGINE (D3 + Versor)
+         ========================================================================= */
+      const Globe = (() => {
+        const canvas = document.getElementById('globe-canvas');
+        const pane = document.getElementById('globe-pane');
+        const tooltip = document.getElementById('globe-tooltip');
+        const ctx = canvas.getContext('2d');
+
+        let width = 600;
+        let height = 560;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let baseScale = 230;
+        let zoom = 1.08;
+        let rotation = [-20, -25, 0];
+
+        const projection = d3.geoOrthographic().clipAngle(90).precision(0.4);
+        const path = d3.geoPath(projection, ctx);
+        const graticule = d3.geoGraticule10();
+
+        let dragging = false;
+        let v0 = null;
+        let q0 = null;
+        let r0 = null;
+        let lastPos = null;
+        let velocity = [0, 0];
+
+        let flyAnim = null;
+        let routeStartTime = 0;
+        let routeAnimating = false;
+        let hoveredNode = null;
+        let dirty = true;
+
+        const activePointers = new Map();
+        let pinchStartDist = null;
+        let pinchStartZoom = null;
+
+        function markDirty() {
+          dirty = true;
+        }
+
+        function resize() {
+          const rect = pane.getBoundingClientRect();
+          width = Math.max(200, Math.floor(rect.width));
+          height = Math.max(200, Math.floor(rect.height));
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          baseScale = Math.min(width, height) * 0.44;
+          projection.translate([width / 2, height / 2]);
+          markDirty();
+        }
+
+        function isPointVisible(coords) {
+          const center = [-rotation[0], -rotation[1]];
+          return d3.geoDistance(coords, center) < Math.PI / 2 - 0.02;
+        }
+
+        function flyTo(coords, targetZoom = null, duration = 680) {
+          if (!coords) return;
+          velocity = [0, 0];
+          const qStart = Versor.fromAngles(rotation);
+          const qEnd = Versor.fromAngles([-coords[0], -coords[1], 0]);
+          flyAnim = {
+            t0: performance.now(),
+            duration,
+            qInterp: Versor.interpolate(qStart, qEnd),
+            zStart: zoom,
+            zEnd: targetZoom == null ? zoom : Math.max(0.82, Math.min(4.8, targetZoom)),
+          };
+          markDirty();
+        }
+
+        function frameRoute(startName, endName) {
+          const c1 = getNodeCoords(startName);
+          const c2 = getNodeCoords(endName);
+          if (!c1 || !c2) return;
+          const mid = d3.geoInterpolate(c1, c2)(0.5);
+          const distRad = d3.geoDistance(c1, c2);
+          const desiredZoom = Math.max(0.95, Math.min(2.6, 1.55 / Math.max(0.45, distRad)));
+          flyTo(mid, desiredZoom, 780);
+        }
+
+        function triggerRouteReveal() {
+          routeStartTime = performance.now();
+          routeAnimating = true;
+          markDirty();
+        }
+
+        function zoomBy(factor) {
+          flyAnim = null;
+          zoom = Math.max(0.82, Math.min(4.8, zoom * factor));
+          markDirty();
+        }
+
+        function drawEndpointTag(text, x, y) {
+          ctx.save();
+          ctx.font = '600 11px "Space Mono", monospace';
+          const padX = 7;
+          const h = 20;
+          const w = Math.ceil(ctx.measureText(text).width) + padX * 2;
+          const rx = Math.round(x - w / 2);
+          const ry = Math.round(y - h / 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(rx, ry, w, h);
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(rx + 0.5, ry + 0.5, w - 1, h - 1);
+          ctx.fillStyle = '#000000';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, x, y + 0.5);
+          ctx.restore();
+        }
+
+        function drawNodeLabel(text, x, y) {
+          ctx.save();
+          ctx.font = '500 11px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#000000';
+          ctx.lineJoin = 'round';
+          ctx.strokeText(text, x, y);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(text, x, y);
+          ctx.restore();
+        }
+
+        function drawSeaMarker(x, y, fill, stroke, radius = 3.2) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+          }
+          if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function buildFillMap(round) {
+          const fills = new Map();
+          if (!round) return fills;
+          const tierColor = {
+            optimal: '#C9C9C9',
+            close: '#5E5E5E',
+            off: '#D71921',
+          };
+          round.guesses.forEach((g) => {
+            if (!isSea(g.name)) fills.set(g.name, tierColor[g.tier]);
+          });
+          if (round.status === 'revealed') {
+            round.optimalPath.forEach((n) => {
+              if (!isSea(n) && n !== round.start && n !== round.end && !fills.has(n)) {
+                fills.set(n, '#9E9E9E');
+              }
+            });
+          }
+          fills.set(round.start, '#FFFFFF');
+          fills.set(round.end, '#FFFFFF');
+          return fills;
+        }
+
+        function render(now) {
+          if (flyAnim) {
+            const p = Math.min(1, (now - flyAnim.t0) / flyAnim.duration);
+            const ease = 1 - Math.pow(1 - p, 3);
+            rotation = Versor.toAngles(flyAnim.qInterp(ease));
+            zoom = flyAnim.zStart + (flyAnim.zEnd - flyAnim.zStart) * ease;
+            dirty = true;
+            if (p >= 1) flyAnim = null;
+          } else if (!dragging && (Math.abs(velocity[0]) > 0.015 || Math.abs(velocity[1]) > 0.015)) {
+            rotation[0] += velocity[0];
+            rotation[1] = Math.max(-85, Math.min(85, rotation[1] + velocity[1]));
+            velocity[0] *= 0.91;
+            velocity[1] *= 0.91;
+            dirty = true;
+          }
+
+          const round = state.rounds[state.currentRoundIdx];
+          if (routeAnimating) dirty = true;
+
+          if (dirty) {
+            dirty = false;
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+
+            projection.scale(baseScale * zoom).rotate(rotation);
+
+            ctx.beginPath();
+            path({ type: 'Sphere' });
+            ctx.fillStyle = '#040404';
+            ctx.fill();
+
+            ctx.beginPath();
+            path(graticule);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+
+            const fills = buildFillMap(round);
+            for (const feat of state.allFeatures) {
+              const name = feat.countryName;
+              const customFill = name ? fills.get(name) : null;
+              ctx.beginPath();
+              path(feat);
+              ctx.fillStyle = customFill || '#181818';
+              ctx.fill();
+              ctx.strokeStyle = customFill ? '#000000' : '#2C2C2C';
+              ctx.lineWidth = customFill ? 0.8 : 0.55;
+              ctx.stroke();
+            }
+
+            if (state.showSeaLanes && state.routeFilter === 'all') {
+              ctx.save();
+              if (state.seaLanesGeo) {
+                ctx.setLineDash([1.5, 4]);
+                ctx.beginPath();
+                path(state.seaLanesGeo);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.lineWidth = 0.75;
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+              for (const sea of state.seas.values()) {
+                if (!isPointVisible(sea.coords)) continue;
+                const pt = projection(sea.coords);
+                if (!pt) continue;
+                drawSeaMarker(pt[0], pt[1], 'rgba(255, 255, 255, 0.68)', '#000000', 2.6);
+              }
+              ctx.restore();
+            }
+
+            ctx.beginPath();
+            path({ type: 'Sphere' });
+            ctx.strokeStyle = '#303030';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            if (round && round.status === 'active' && round.guesses.length > 0) {
+              const edges = computeActivePartialEdges(round);
+              if (edges.length) {
+                ctx.save();
+                ctx.lineCap = 'round';
+                const nodeDots = new Set();
+                for (const edge of edges) {
+                  const cA = getNodeCoords(edge.a);
+                  const cB = getNodeCoords(edge.b);
+                  if (!cA || !cB) continue;
+                  const interp = d3.geoInterpolate(cA, cB);
+                  const coords = [];
+                  for (let k = 0; k <= 10; k++) coords.push(interp(k / 10));
+                  ctx.setLineDash(edge.isSea ? [4, 4] : []);
+                  ctx.beginPath();
+                  path({ type: 'LineString', coordinates: coords });
+                  ctx.strokeStyle = edge.anchored ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.35)';
+                  ctx.lineWidth = edge.anchored ? 1.4 : 1.05;
+                  ctx.stroke();
+                  nodeDots.add(edge.a);
+                  nodeDots.add(edge.b);
+                }
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#FFFFFF';
+                for (const name of nodeDots) {
+                  if (isSea(name)) continue;
+                  const c = getNodeCoords(name);
+                  if (!c || !isPointVisible(c)) continue;
+                  const pt = projection(c);
+                  if (!pt) continue;
+                  ctx.beginPath();
+                  ctx.arc(pt[0], pt[1], 2.2, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+                ctx.restore();
+              }
+            }
+
+            const routeChain = round && (round.status === 'solved' || round.status === 'revealed')
+              ? (round.winningPath || round.optimalPath)
+              : null;
+
+            if (routeChain && routeChain.length >= 2) {
+              const segCount = routeChain.length - 1;
+              const prog = routeAnimating ? Math.min(segCount, (now - routeStartTime) / 140) : segCount;
+              if (prog >= segCount) routeAnimating = false;
+
+              ctx.save();
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              for (let s = 0; s < segCount; s++) {
+                const segProg = Math.max(0, Math.min(1, prog - s));
+                if (segProg <= 0) break;
+                const cA = getNodeCoords(routeChain[s]);
+                const cB = getNodeCoords(routeChain[s + 1]);
+                if (!cA || !cB) continue;
+                const interp = d3.geoInterpolate(cA, cB);
+                const coords = [];
+                for (let k = 0; k <= 14; k++) coords.push(interp((k / 14) * segProg));
+                ctx.setLineDash(isSeaHop(routeChain[s], routeChain[s + 1]) ? [5, 4] : []);
+                ctx.beginPath();
+                path({ type: 'LineString', coordinates: coords });
+                ctx.strokeStyle = '#D71921';
+                ctx.lineWidth = 1.9;
+                ctx.stroke();
+              }
+              ctx.setLineDash([]);
+              for (let i = 0; i < routeChain.length; i++) {
+                if (i > prog + 0.05) break;
+                const name = routeChain[i];
+                const c = getNodeCoords(name);
+                if (!c || !isPointVisible(c)) continue;
+                const pt = projection(c);
+                if (!pt) continue;
+                if (isSea(name)) {
+                  drawSeaMarker(pt[0], pt[1], '#FFFFFF', '#D71921', 3.8);
+                } else {
+                  ctx.fillStyle = '#FFFFFF';
+                  ctx.beginPath();
+                  ctx.arc(pt[0], pt[1], 2.5, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+              ctx.restore();
+            }
+
+            if (round) {
+              const seaTierFill = { optimal: '#D4D4D4', close: '#5E5E5E', off: '#D71921' };
+              const drawnSeas = new Set();
+
+              round.guesses.forEach((g) => {
+                if (!isSea(g.name)) return;
+                drawnSeas.add(g.name);
+                const c = getNodeCoords(g.name);
+                if (!c || !isPointVisible(c)) return;
+                const pt = projection(c);
+                if (pt) drawSeaMarker(pt[0], pt[1], seaTierFill[g.tier], '#000000', 3.8);
+              });
+
+              if (round.status === 'revealed') {
+                round.optimalPath.forEach((n) => {
+                  if (!isSea(n) || drawnSeas.has(n)) return;
+                  const c = getNodeCoords(n);
+                  if (!c || !isPointVisible(c)) return;
+                  const pt = projection(c);
+                  if (pt) drawSeaMarker(pt[0], pt[1], '#D4D4D4', '#000000', 3.8);
+                });
+              }
+
+              const labelNames = new Set(round.guesses.map((g) => g.name));
+              if (round.status === 'revealed') {
+                round.optimalPath.forEach((n) => {
+                  if (n !== round.start && n !== round.end) labelNames.add(n);
+                });
+              }
+              labelNames.forEach((name) => {
+                const c = getNodeCoords(name);
+                if (!c || !isPointVisible(c)) return;
+                const pt = projection(c);
+                if (pt) drawNodeLabel(name, pt[0], isSea(name) ? pt[1] - 11 : pt[1]);
+              });
+
+              [round.start, round.end].forEach((ep) => {
+                const c = getNodeCoords(ep);
+                if (!c || !isPointVisible(c)) return;
+                const pt = projection(c);
+                if (pt) drawEndpointTag(ep, pt[0], pt[1]);
+              });
+            }
+
+            ctx.restore();
+          }
+
+          requestAnimationFrame(render);
+        }
+
+        function getCanvasPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          return [e.clientX - rect.left, e.clientY - rect.top];
+        }
+
+        function findCountryAtPos(pos) {
+          projection.rotate(rotation).scale(baseScale * zoom);
+          const inv = projection.invert(pos);
+          if (!inv) return null;
+          for (const feat of state.allFeatures) {
+            if (!feat.countryName) continue;
+            if (feat.centroid && d3.geoDistance(inv, feat.centroid) > feat.maxRad) continue;
+            if (d3.geoContains(feat, inv)) return feat.countryName;
+          }
+          return null;
+        }
+
+        function findVisibleSeaAtPos(pos, round) {
+          if (!round || state.routeFilter !== 'all') return null;
+          projection.rotate(rotation).scale(baseScale * zoom);
+          const visibleSeas = new Set();
+          round.guesses.forEach((g) => { if (isSea(g.name)) visibleSeas.add(g.name); });
+          if (round.status === 'revealed') {
+            round.optimalPath.forEach((n) => { if (isSea(n)) visibleSeas.add(n); });
+          }
+          for (const name of visibleSeas) {
+            const c = getNodeCoords(name);
+            if (!c || !isPointVisible(c)) continue;
+            const pt = projection(c);
+            if (pt && Math.hypot(pt[0] - pos[0], pt[1] - pos[1]) <= 12) return name;
+          }
+          return null;
+        }
+
+        function isRevealedName(round, name) {
+          if (!round || !name) return false;
+          if (name === round.start || name === round.end) return true;
+          if (round.guesses.some((g) => g.name === name)) return true;
+          if (round.status === 'revealed' && round.optimalPath.includes(name)) return true;
+          return false;
+        }
+
+        function bindPointerEvents() {
+          canvas.addEventListener('pointerdown', (e) => {
+            canvas.setPointerCapture(e.pointerId);
+            const pos = getCanvasPos(e);
+            activePointers.set(e.pointerId, pos);
+
+            if (activePointers.size === 2) {
+              const pts = Array.from(activePointers.values());
+              pinchStartDist = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+              pinchStartZoom = zoom;
+              dragging = false;
+              return;
+            }
+
+            flyAnim = null;
+            velocity = [0, 0];
+            dragging = true;
+            lastPos = pos;
+            canvas.classList.add('dragging');
+            tooltip.classList.add('hidden');
+
+            projection.rotate(rotation).scale(baseScale * zoom);
+            const inv = projection.invert(pos);
+            v0 = inv ? Versor.cartesian(inv) : null;
+            r0 = rotation.slice();
+            q0 = Versor.fromAngles(r0);
+          });
+
+          canvas.addEventListener('pointermove', (e) => {
+            const pos = getCanvasPos(e);
+            if (activePointers.has(e.pointerId)) {
+              activePointers.set(e.pointerId, pos);
+            }
+
+            if (activePointers.size === 2 && pinchStartDist) {
+              const pts = Array.from(activePointers.values());
+              const dist = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+              zoom = Math.max(0.82, Math.min(4.8, pinchStartZoom * (dist / pinchStartDist)));
+              markDirty();
+              return;
+            }
+
+            if (dragging) {
+              const dx = pos[0] - lastPos[0];
+              const dy = pos[1] - lastPos[1];
+              lastPos = pos;
+
+              projection.rotate(r0).scale(baseScale * zoom);
+              const inv = projection.invert(pos);
+              if (v0 && inv) {
+                const v1 = Versor.cartesian(inv);
+                const dq = Versor.delta(v0, v1);
+                const q1 = Versor.multiply(q0, dq);
+                const nextRot = Versor.toAngles(q1);
+                velocity = [(nextRot[0] - rotation[0]) * 0.5, (nextRot[1] - rotation[1]) * 0.5];
+                rotation = [nextRot[0], Math.max(-85, Math.min(85, nextRot[1])), 0];
+              } else {
+                const sens = 0.28 / zoom;
+                rotation[0] += dx * sens;
+                rotation[1] = Math.max(-85, Math.min(85, rotation[1] - dy * sens));
+                velocity = [dx * sens * 0.4, -dy * sens * 0.4];
+                r0 = rotation.slice();
+                q0 = Versor.fromAngles(r0);
+                v0 = null;
+              }
+              markDirty();
+              return;
+            }
+
+            const round = state.rounds[state.currentRoundIdx];
+            if (!round) return;
+            let hit = findVisibleSeaAtPos(pos, round);
+            if (!hit) {
+              const cName = findCountryAtPos(pos);
+              if (cName && isRevealedName(round, cName)) hit = cName;
+            }
+            if (hit) {
+              hoveredNode = hit;
+              tooltip.textContent = hit;
+              tooltip.style.left = `${Math.min(width - 130, pos[0] + 12)}px`;
+              tooltip.style.top = `${Math.max(8, pos[1] - 24)}px`;
+              tooltip.classList.remove('hidden');
+            } else if (hoveredNode) {
+              hoveredNode = null;
+              tooltip.classList.add('hidden');
+            }
+          });
+
+          const endDrag = (e) => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) {
+              pinchStartDist = null;
+              pinchStartZoom = null;
+            }
+            if (dragging) {
+              dragging = false;
+              canvas.classList.remove('dragging');
+            }
+          };
+
+          canvas.addEventListener('pointerup', endDrag);
+          canvas.addEventListener('pointercancel', endDrag);
+          canvas.addEventListener('pointerleave', () => {
+            if (!dragging) {
+              hoveredNode = null;
+              tooltip.classList.add('hidden');
+            }
+          });
+
+          canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            flyAnim = null;
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            zoom = Math.max(0.82, Math.min(4.8, zoom * factor));
+            markDirty();
+          }, { passive: false });
+        }
+
+        function init() {
+          resize();
+          bindPointerEvents();
+          window.addEventListener('resize', resize);
+          requestAnimationFrame(render);
+        }
+
+        return { init, markDirty, flyTo, frameRoute, zoomBy, triggerRouteReveal };
+      })();
+
+      /* =========================================================================
+         7. UI CONTROLLER & GAMEPLAY FLOW
+         ========================================================================= */
+      const els = {
+        tabEndless: document.getElementById('tab-endless'),
+        tabDaily: document.getElementById('tab-daily'),
+        routeFilterBtn: document.getElementById('btn-route-filter'),
+        routeFilterLabel: document.getElementById('route-filter-label'),
+        soundBtn: document.getElementById('btn-sound'),
+        soundPresetBtn: document.getElementById('btn-sound-preset'),
+        soundPresetLabel: document.getElementById('sound-preset-label'),
+        soundMenu: document.getElementById('sound-menu'),
+        rulesBtn: document.getElementById('btn-rules'),
+        restartBtn: document.getElementById('btn-restart'),
+        roundLabel: document.getElementById('round-label'),
+        roundBars: document.getElementById('round-bars'),
+        statStreak: document.getElementById('stat-streak'),
+        statAcc: document.getElementById('stat-acc'),
+        totalPts: document.getElementById('total-pts'),
+        summaryBtn: document.getElementById('btn-summary'),
+        globeLoading: document.getElementById('globe-loading'),
+        globeNotice: document.getElementById('globe-notice'),
+        seaLanesBtn: document.getElementById('btn-sea-lanes'),
+        zoomInBtn: document.getElementById('btn-zoom-in'),
+        zoomOutBtn: document.getElementById('btn-zoom-out'),
+        frameBtn: document.getElementById('btn-frame'),
+        startEpBtn: document.getElementById('btn-start-ep'),
+        endEpBtn: document.getElementById('btn-end-ep'),
+        hopsBox: document.getElementById('hops-box'),
+        roundMaxPts: document.getElementById('round-max-pts'),
+        roundGuessesCount: document.getElementById('round-guesses-count'),
+        inputSection: document.getElementById('input-section'),
+        guessForm: document.getElementById('guess-form'),
+        guessInput: document.getElementById('guess-input'),
+        submitBtn: document.getElementById('btn-submit'),
+        autocomplete: document.getElementById('autocomplete'),
+        inputFeedback: document.getElementById('input-feedback'),
+        guessesFeed: document.getElementById('guesses-feed'),
+        outcomeBox: document.getElementById('outcome-box'),
+        outcomePts: document.getElementById('outcome-pts'),
+        outcomeStatus: document.getElementById('outcome-status'),
+        outcomePath: document.getElementById('outcome-path'),
+        nextRoundBtn: document.getElementById('btn-next-round'),
+        panelFooter: document.getElementById('panel-footer'),
+        hintBtn: document.getElementById('btn-hint'),
+        revealBtn: document.getElementById('btn-reveal'),
+        modalRules: document.getElementById('modal-rules'),
+        closeRulesBtn: document.getElementById('btn-close-rules'),
+        modalSummary: document.getElementById('modal-summary'),
+        closeSummaryBtn: document.getElementById('btn-close-summary'),
+        sumScore: document.getElementById('sum-score'),
+        sumStreak: document.getElementById('sum-streak'),
+        sumAcc: document.getElementById('sum-acc'),
+        sumRounds: document.getElementById('sum-rounds'),
+        copySummaryBtn: document.getElementById('btn-copy-summary'),
+        newSessionBtn: document.getElementById('btn-new-session'),
+      };
+
+      let noticeTimer = null;
+      function showNotice(msg) {
+        els.globeNotice.textContent = msg;
+        els.globeNotice.classList.remove('hidden');
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => els.globeNotice.classList.add('hidden'), 1800);
+      }
+
+      function setFeedback(msg) {
+        els.inputFeedback.textContent = msg || '';
+      }
+
+      function renderSoundMenu() {
+        els.soundMenu.innerHTML = '';
+        const current = AmbientAudio.getPreset();
+        AmbientAudio.PRESETS.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sound-option';
+          btn.textContent = p.label;
+          btn.setAttribute('data-selected', String(p.id === current));
+          btn.addEventListener('click', async () => {
+            await AmbientAudio.setPreset(p.id);
+            syncSoundUI();
+            els.soundMenu.classList.add('hidden');
+            els.soundPresetBtn.setAttribute('aria-expanded', 'false');
+          });
+          els.soundMenu.appendChild(btn);
+        });
+      }
+
+      function syncSoundUI() {
+        const on = AmbientAudio.isEnabled();
+        els.soundBtn.setAttribute('data-active', String(on));
+        els.soundBtn.setAttribute('aria-pressed', String(on));
+        els.soundPresetLabel.textContent = AmbientAudio.getPresetLabel().toUpperCase();
+        renderSoundMenu();
+      }
+
+      function syncSeaControls() {
+        const isAll = state.routeFilter === 'all';
+        els.routeFilterLabel.textContent = isAll ? 'LAND + SEA' : 'LAND';
+        els.routeFilterBtn.setAttribute('data-active', 'true');
+        els.seaLanesBtn.disabled = !isAll;
+        const lanesActive = isAll && state.showSeaLanes;
+        els.seaLanesBtn.setAttribute('data-active', String(lanesActive));
+        els.seaLanesBtn.setAttribute('aria-pressed', String(lanesActive));
+        els.guessInput.placeholder = isAll ? 'Country or Sea' : 'Country';
+      }
+
+      function saveDailyProgress() {
+        if (state.mode !== 'daily') return;
+        const key = `${DAILY_PREFIX}${todayKey()}_${state.routeFilter}`;
+        try {
+          localStorage.setItem(key, JSON.stringify({
+            rounds: state.rounds,
+            currentRoundIdx: state.currentRoundIdx,
+            totalScore: state.totalScore,
+          }));
+        } catch (_) {}
+      }
+
+      function loadDailyProgress() {
+        const key = `${DAILY_PREFIX}${todayKey()}_${state.routeFilter}`;
+        try {
+          const raw = JSON.parse(localStorage.getItem(key) || 'null');
+          if (raw && Array.isArray(raw.rounds) && raw.rounds.length === 5) {
+            return raw;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function renderUI() {
+        const round = state.rounds[state.currentRoundIdx];
+        if (!round) return;
+
+        els.tabEndless.setAttribute('aria-selected', String(state.mode === 'endless'));
+        els.tabDaily.setAttribute('aria-selected', String(state.mode === 'daily'));
+
+        const rndNum = String(state.currentRoundIdx + 1).padStart(2, '0');
+        els.roundLabel.textContent = state.mode === 'daily' ? `RND ${rndNum} / 05` : `RND ${rndNum}`;
+
+        els.roundBars.innerHTML = '';
+        const barRounds = state.mode === 'daily'
+          ? state.rounds
+          : state.rounds.slice(-5);
+        const offset = state.mode === 'daily' ? 0 : Math.max(0, state.rounds.length - 5);
+        barRounds.forEach((r, idx) => {
+          const bar = document.createElement('span');
+          bar.className = 'round-bar';
+          const realIdx = offset + idx;
+          if (realIdx === state.currentRoundIdx && r.status === 'active') {
+            bar.setAttribute('data-state', 'active');
+          } else if (r.status === 'solved') {
+            bar.setAttribute('data-state', 'solved');
+          } else if (r.status === 'revealed') {
+            bar.setAttribute('data-state', 'revealed');
+          }
+          els.roundBars.appendChild(bar);
+        });
+
+        const acc = state.stats.totalGuesses > 0
+          ? Math.round((state.stats.optimalGuesses / state.stats.totalGuesses) * 100)
+          : 0;
+        els.statStreak.textContent = String(state.stats.streak);
+        els.statAcc.textContent = `${acc}%`;
+        els.totalPts.textContent = String(state.totalScore);
+
+        els.startEpBtn.textContent = round.start;
+        els.endEpBtn.textContent = round.end;
+        els.hopsBox.textContent = String(round.optimalHops);
+        els.roundMaxPts.textContent = String(round.status === 'active' ? computeMaxRoundPoints(round) : round.score);
+        els.roundGuessesCount.textContent = String(round.guesses.length);
+
+        const isActive = round.status === 'active';
+        els.inputSection.classList.toggle('hidden', !isActive);
+        els.panelFooter.classList.toggle('hidden', !isActive);
+        els.outcomeBox.classList.toggle('hidden', isActive);
+
+        if (!isActive) {
+          els.outcomePts.textContent = round.status === 'solved' ? `+${round.score}` : '+0';
+          els.outcomeStatus.textContent = round.status === 'solved'
+            ? `CONNECTED IN ${round.guesses.length}`
+            : 'REVEALED';
+
+          const chain = round.winningPath || round.optimalPath;
+          els.outcomePath.innerHTML = chain
+            .map((n, i) => (i === 0 || i === chain.length - 1 ? `<strong>${n}</strong>` : n))
+            .join(' · ');
+
+          const isLastDaily = state.mode === 'daily' && state.currentRoundIdx === state.rounds.length - 1;
+          els.nextRoundBtn.textContent = isLastDaily ? 'VIEW SUMMARY →' : 'NEXT ROUND →';
+        }
+
+        els.guessesFeed.innerHTML = '';
+        if (round.guesses.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'feed-empty';
+          empty.textContent = state.routeFilter === 'all'
+            ? 'Enter a bordering country or sea.'
+            : 'Enter a bordering country.';
+          els.guessesFeed.appendChild(empty);
+        } else {
+          const tierColor = {
+            optimal: 'var(--tier-optimal)',
+            close: 'var(--tier-close)',
+            off: 'var(--tier-off)',
+          };
+          const tierText = {
+            optimal: 'OPTIMAL',
+            close: 'CLOSE',
+            off: 'OFF',
+          };
+          round.guesses.slice().reverse().forEach((g) => {
+            const row = document.createElement('div');
+            row.className = 'guess-row';
+            const swatchClass = isSea(g.name) ? 'swatch swatch-sea' : 'swatch';
+            const badge = g.isHint ? 'HINT' : tierText[g.tier];
+            row.innerHTML = `
+              <div class="guess-left">
+                <span class="${swatchClass}" style="background:${tierColor[g.tier]};"></span>
+                <span class="guess-name">${g.name}</span>
+              </div>
+              <span class="guess-meta" data-tier="${g.tier}">${badge}</span>
+            `;
+            row.addEventListener('click', () => {
+              const c = getNodeCoords(g.name);
+              if (c) Globe.flyTo(c, 2.0, 560);
+            });
+            els.guessesFeed.appendChild(row);
+          });
+        }
+
+        syncSeaControls();
+        Globe.markDirty();
+      }
+
+      function resolveNodeInput(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) return { error: '' };
+        const low = trimmed.toLowerCase();
+
+        if (BLOCKED_OCEANS.has(low)) {
+          return { error: 'Seas only — no oceans' };
+        }
+
+        for (const name of state.countries.keys()) {
+          if (name.toLowerCase() === low) return { name };
+        }
+        for (const [name, sea] of state.seas) {
+          if (name.toLowerCase() === low || (sea.aliases || []).some((a) => a.toLowerCase() === low)) {
+            if (state.routeFilter !== 'all') return { error: 'Switch to Land + Sea to enter seas' };
+            return { name };
+          }
+        }
+        for (const [name, list] of Object.entries(ALIASES)) {
+          if (list.some((a) => a.toLowerCase() === low) && state.countries.has(name)) {
+            return { name };
+          }
+        }
+        if (state.acResults.length > 0) {
+          const idx = state.acIndex >= 0 ? state.acIndex : 0;
+          return { name: state.acResults[idx].name };
+        }
+        return { error: state.routeFilter === 'all' ? 'Unknown country or sea' : 'Unknown country' };
+      }
+
+      function submitNode(name, isHint = false) {
+        const round = state.rounds[state.currentRoundIdx];
+        if (!round || round.status !== 'active') return;
+
+        if (name === round.start || name === round.end) {
+          setFeedback('Already an endpoint');
+          AmbientAudio.playSfx('off');
+          return;
+        }
+        if (round.guesses.some((g) => g.name === name)) {
+          setFeedback('Already entered');
+          AmbientAudio.playSfx('off');
+          return;
+        }
+
+        const tier = evaluateGuessTier(round, name);
+        round.guesses.push({ name, tier, isHint });
+
+        if (!isHint) {
+          state.stats.totalGuesses += 1;
+          if (tier === 'optimal') state.stats.optimalGuesses += 1;
+          saveStats();
+        }
+
+        setFeedback('');
+        closeAutocomplete();
+        els.guessInput.value = '';
+
+        const activeSet = new Set([round.start, round.end]);
+        round.guesses.forEach((g) => activeSet.add(g.name));
+        const connectedPath = findShortestPath(round.start, round.end, activeSet);
+
+        if (connectedPath) {
+          round.status = 'solved';
+          round.winningPath = connectedPath;
+          round.score = computeMaxRoundPoints(round);
+          state.totalScore += round.score;
+          state.stats.streak += 1;
+          if (state.stats.streak > state.stats.bestStreak) state.stats.bestStreak = state.stats.streak;
+          saveStats();
+          recordRecentPair(round.start, round.end);
+          saveDailyProgress();
+          AmbientAudio.playSfx('solve');
+          Globe.frameRoute(round.start, round.end);
+          Globe.triggerRouteReveal();
+          renderUI();
+        } else {
+          AmbientAudio.playSfx(isHint ? 'hint' : tier);
+          const coords = getNodeCoords(name);
+          if (coords) Globe.flyTo(coords, null, 520);
+          saveDailyProgress();
+          renderUI();
+          els.guessInput.focus();
+        }
+      }
+
+      function handleHint() {
+        const round = state.rounds[state.currentRoundIdx];
+        if (!round || round.status !== 'active') return;
+        const hintNode = findBridgeHint(round);
+        if (!hintNode) return;
+        round.hintsUsed += 1;
+        submitNode(hintNode, true);
+      }
+
+      function handleReveal() {
+        const round = state.rounds[state.currentRoundIdx];
+        if (!round || round.status !== 'active') return;
+        round.status = 'revealed';
+        round.score = 0;
+        round.winningPath = round.optimalPath;
+        state.stats.streak = 0;
+        saveStats();
+        recordRecentPair(round.start, round.end);
+        saveDailyProgress();
+        AmbientAudio.playSfx('off');
+        Globe.frameRoute(round.start, round.end);
+        Globe.triggerRouteReveal();
+        renderUI();
+      }
+
+      function advanceRound() {
+        if (state.mode === 'daily') {
+          if (state.currentRoundIdx < state.rounds.length - 1) {
+            state.currentRoundIdx += 1;
+            saveDailyProgress();
+            const r = state.rounds[state.currentRoundIdx];
+            renderUI();
+            Globe.frameRoute(r.start, r.end);
+            if (r.status === 'active') els.guessInput.focus();
+          } else {
+            openSummaryModal();
+          }
+          return;
+        }
+
+        const nextRound = pickEndlessRound(state.rounds.length);
+        state.rounds.push(nextRound);
+        state.currentRoundIdx = state.rounds.length - 1;
+        renderUI();
+        Globe.frameRoute(nextRound.start, nextRound.end);
+        els.guessInput.focus();
+      }
+
+      function startSession(mode = state.mode) {
+        state.mode = mode;
+        setFeedback('');
+        closeAutocomplete();
+        els.guessInput.value = '';
+
+        if (mode === 'daily') {
+          const saved = loadDailyProgress();
+          if (saved) {
+            state.rounds = saved.rounds;
+            state.currentRoundIdx = saved.currentRoundIdx;
+            state.totalScore = saved.totalScore;
+          } else {
+            state.rounds = generateDailyRounds();
+            state.currentRoundIdx = 0;
+            state.totalScore = 0;
+            saveDailyProgress();
+          }
+        } else {
+          state.rounds = [pickEndlessRound(0)];
+          state.currentRoundIdx = 0;
+          state.totalScore = 0;
+        }
+
+        const r = state.rounds[state.currentRoundIdx];
+        renderUI();
+        Globe.frameRoute(r.start, r.end);
+        if (r.status === 'active') els.guessInput.focus();
+      }
+
+      function renderAutocomplete(query) {
+        const q = query.trim();
+        if (!q || !state.fuse) {
+          closeAutocomplete();
+          return;
+        }
+        const round = state.rounds[state.currentRoundIdx];
+        const taken = new Set(round ? [round.start, round.end, ...round.guesses.map((g) => g.name)] : []);
+
+        const matches = state.fuse.search(q, { limit: 12 })
+          .map((m) => m.item)
+          .filter((item) => !taken.has(item.name))
+          .slice(0, 6);
+
+        if (matches.length === 0) {
+          closeAutocomplete();
+          return;
+        }
+
+        state.acResults = matches;
+        state.acIndex = 0;
+        els.autocomplete.innerHTML = '';
+        matches.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          li.setAttribute('aria-selected', String(idx === 0));
+          li.innerHTML = `<span>${item.name}</span>${item.type === 'sea' ? '<span class="ac-tag">SEA</span>' : ''}`;
+          li.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            submitNode(item.name);
+          });
+          els.autocomplete.appendChild(li);
+        });
+        els.autocomplete.classList.remove('hidden');
+      }
+
+      function updateAcSelection() {
+        const items = els.autocomplete.querySelectorAll('li');
+        items.forEach((li, idx) => {
+          li.setAttribute('aria-selected', String(idx === state.acIndex));
+        });
+      }
+
+      function closeAutocomplete() {
+        state.acResults = [];
+        state.acIndex = -1;
+        els.autocomplete.classList.add('hidden');
+        els.autocomplete.innerHTML = '';
+      }
+
+      function openSummaryModal() {
+        const acc = state.stats.totalGuesses > 0
+          ? Math.round((state.stats.optimalGuesses / state.stats.totalGuesses) * 100)
+          : 0;
+        els.sumScore.textContent = String(state.totalScore);
+        els.sumStreak.textContent = String(state.stats.streak);
+        els.sumAcc.textContent = `${acc}%`;
+
+        els.sumRounds.innerHTML = '';
+        const completed = state.rounds.filter((r) => r.status !== 'active');
+        if (completed.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'summary-row';
+          empty.innerHTML = '<span class="summary-route">No completed rounds yet.</span>';
+          els.sumRounds.appendChild(empty);
+        } else {
+          completed.forEach((r, idx) => {
+            const row = document.createElement('div');
+            row.className = 'summary-row';
+            const tag = r.status === 'solved' ? `+${r.score}` : '0';
+            row.innerHTML = `
+              <span class="summary-route">${String(idx + 1).padStart(2, '0')} · ${r.start} → ${r.end}</span>
+              <span class="summary-score">${tag}</span>
+            `;
+            els.sumRounds.appendChild(row);
+          });
+        }
+        els.modalSummary.classList.remove('hidden');
+      }
+
+      async function copySummaryText() {
+        const completed = state.rounds.filter((r) => r.status !== 'active');
+        const modeTag = state.mode === 'daily' ? `DAILY ${todayKey()}` : 'ENDLESS';
+        const routeTag = state.routeFilter === 'all' ? 'LAND+SEA' : 'LAND';
+        const lines = [
+          `BORDERTRACE // ${modeTag} (${routeTag})`,
+          `SCORE: ${state.totalScore} PTS · STREAK: ${state.stats.streak}`,
+          ...completed.map((r, i) => `${String(i + 1).padStart(2, '0')}. ${r.start} -> ${r.end} [${r.status === 'solved' ? `+${r.score}` : '0'}]`),
+          'https://bordertrace.pages.dev',
+        ];
+        const text = lines.join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); } catch (_) {}
+        }
+        els.copySummaryBtn.textContent = 'COPIED';
+        setTimeout(() => { els.copySummaryBtn.textContent = 'COPY'; }, 1400);
+      }
+
+      function bindEvents() {
+        els.tabEndless.addEventListener('click', () => {
+          if (state.mode === 'endless') return;
+          AmbientAudio.playSfx('tick');
+          startSession('endless');
+        });
+        els.tabDaily.addEventListener('click', () => {
+          if (state.mode === 'daily') return;
+          AmbientAudio.playSfx('tick');
+          startSession('daily');
+        });
+
+        els.routeFilterBtn.addEventListener('click', () => {
+          state.routeFilter = state.routeFilter === 'land' ? 'all' : 'land';
+          AmbientAudio.playSfx('tick');
+          rebuildRoutingIndex();
+          syncSeaControls();
+          startSession(state.mode);
+          showNotice(state.routeFilter === 'all' ? 'Mode: Land + Named Seas' : 'Mode: Land Only');
+        });
+
+        els.soundBtn.addEventListener('click', async () => {
+          await AmbientAudio.toggle();
+          syncSoundUI();
+        });
+
+        els.soundPresetBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = !els.soundMenu.classList.contains('hidden');
+          els.soundMenu.classList.toggle('hidden', open);
+          els.soundPresetBtn.setAttribute('aria-expanded', String(!open));
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!els.soundMenu.contains(e.target) && e.target !== els.soundPresetBtn) {
+            els.soundMenu.classList.add('hidden');
+            els.soundPresetBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        els.rulesBtn.addEventListener('click', () => {
+          AmbientAudio.playSfx('tick');
+          els.modalRules.classList.remove('hidden');
+        });
+        els.closeRulesBtn.addEventListener('click', () => els.modalRules.classList.add('hidden'));
+        els.modalRules.addEventListener('click', (e) => {
+          if (e.target === els.modalRules) els.modalRules.classList.add('hidden');
+        });
+
+        els.restartBtn.addEventListener('click', () => {
+          AmbientAudio.playSfx('tick');
+          if (state.mode === 'daily') {
+            startSession('endless');
+            showNotice('New endless round');
+          } else {
+            const nextRound = pickEndlessRound(state.rounds.length);
+            state.rounds[state.currentRoundIdx] = nextRound;
+            setFeedback('');
+            closeAutocomplete();
+            els.guessInput.value = '';
+            renderUI();
+            Globe.frameRoute(nextRound.start, nextRound.end);
+            els.guessInput.focus();
+          }
+        });
+
+        els.summaryBtn.addEventListener('click', () => {
+          AmbientAudio.playSfx('tick');
+          openSummaryModal();
+        });
+        els.closeSummaryBtn.addEventListener('click', () => els.modalSummary.classList.add('hidden'));
+        els.modalSummary.addEventListener('click', (e) => {
+          if (e.target === els.modalSummary) els.modalSummary.classList.add('hidden');
+        });
+        els.copySummaryBtn.addEventListener('click', copySummaryText);
+        els.newSessionBtn.addEventListener('click', () => {
+          els.modalSummary.classList.add('hidden');
+          startSession('endless');
+        });
+
+        els.seaLanesBtn.addEventListener('click', () => {
+          if (state.routeFilter !== 'all') return;
+          state.showSeaLanes = !state.showSeaLanes;
+          AmbientAudio.playSfx('tick');
+          syncSeaControls();
+          Globe.markDirty();
+          showNotice(state.showSeaLanes ? 'Sea lanes on' : 'Sea lanes off');
+        });
+        els.zoomInBtn.addEventListener('click', () => Globe.zoomBy(1.25));
+        els.zoomOutBtn.addEventListener('click', () => Globe.zoomBy(0.8));
+        els.frameBtn.addEventListener('click', () => {
+          const r = state.rounds[state.currentRoundIdx];
+          if (r) Globe.frameRoute(r.start, r.end);
+        });
+
+        els.startEpBtn.addEventListener('click', () => {
+          const r = state.rounds[state.currentRoundIdx];
+          if (r) Globe.flyTo(getNodeCoords(r.start), 2.1, 560);
+        });
+        els.endEpBtn.addEventListener('click', () => {
+          const r = state.rounds[state.currentRoundIdx];
+          if (r) Globe.flyTo(getNodeCoords(r.end), 2.1, 560);
+        });
+
+        els.guessInput.addEventListener('input', (e) => {
+          setFeedback('');
+          renderAutocomplete(e.target.value);
+        });
+
+        els.guessInput.addEventListener('keydown', (e) => {
+          if (!state.acResults.length) return;
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            state.acIndex = (state.acIndex + 1) % state.acResults.length;
+            updateAcSelection();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            state.acIndex = (state.acIndex - 1 + state.acResults.length) % state.acResults.length;
+            updateAcSelection();
+          } else if (e.key === 'Escape') {
+            closeAutocomplete();
+          }
+        });
+
+        els.guessInput.addEventListener('blur', () => {
+          setTimeout(closeAutocomplete, 120);
+        });
+
+        els.guessForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const res = resolveNodeInput(els.guessInput.value);
+          if (res.name) {
+            submitNode(res.name);
+          } else if (res.error) {
+            setFeedback(res.error);
+            AmbientAudio.playSfx('off');
+          }
+        });
+
+        els.hintBtn.addEventListener('click', handleHint);
+        els.revealBtn.addEventListener('click', handleReveal);
+        els.nextRoundBtn.addEventListener('click', () => {
+          AmbientAudio.playSfx('tick');
+          advanceRound();
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            els.modalRules.classList.add('hidden');
+            els.modalSummary.classList.add('hidden');
+            els.soundMenu.classList.add('hidden');
+            return;
+          }
+          if (!els.modalRules.classList.contains('hidden') || !els.modalSummary.classList.contains('hidden')) return;
+
+          if (e.key === '/' && document.activeElement !== els.guessInput) {
+            const round = state.rounds[state.currentRoundIdx];
+            if (round && round.status === 'active') {
+              e.preventDefault();
+              els.guessInput.focus();
+            }
+          } else if (e.key === 'Enter' && document.activeElement !== els.guessInput) {
+            const round = state.rounds[state.currentRoundIdx];
+            if (round && round.status !== 'active') {
+              e.preventDefault();
+              AmbientAudio.playSfx('tick');
+              advanceRound();
+            }
+          }
+        });
+      }
+
+      /* =========================================================================
+         8. TOPOLOGY LOADER & BOOTSTRAP (50m primary, 110m fallback)
+         ========================================================================= */
+      async function loadWorldData() {
+        const urls = [
+          'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json',
+          'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
+        ];
+        let world = null;
+        for (const url of urls) {
+          try {
+            const resp = await fetch(url);
+            if (resp.ok) {
+              world = await resp.json();
+              break;
+            }
+          } catch (_) {}
+        }
+        if (!world) throw new Error('Map fetch failed');
+
+        const geoms = world.objects.countries.geometries;
+        const fc = topojson.feature(world, world.objects.countries);
+        const rawNeighbors = topojson.neighbors(geoms);
+
+        const idxToName = [];
+        const countryGeoms = new Map();
+
+        fc.features.forEach((feat, i) => {
+          const rawName = feat.properties && feat.properties.name;
+          const normName = rawName ? (NAME_MAP[rawName] || rawName) : null;
+          if (!normName || EXCLUDED_TERRITORIES.has(normName)) {
+            feat.countryName = null;
+            idxToName[i] = null;
+            state.allFeatures.push(feat);
+            return;
+          }
+
+          feat.countryName = normName;
+          const c = d3.geoCentroid(feat);
+          const bounds = d3.geoBounds(feat);
+          const maxRad = Math.max(
+            d3.geoDistance(c, bounds[0]),
+            d3.geoDistance(c, bounds[1]),
+            d3.geoDistance(c, [bounds[0][0], bounds[1][1]]),
+            d3.geoDistance(c, [bounds[1][0], bounds[0][1]])
+          ) + 0.08;
+          feat.centroid = c;
+          feat.maxRad = Math.min(Math.PI, maxRad);
+          idxToName[i] = normName;
+          state.allFeatures.push(feat);
+
+          const area = d3.geoArea(feat);
+          const prev = countryGeoms.get(normName);
+          if (!prev || area > prev.area) {
+            countryGeoms.set(normName, { centroid: c, area });
+          }
+        });
+
+        for (const [name, info] of countryGeoms) {
+          state.countries.set(name, {
+            name,
+            centroid: info.centroid,
+            landNeighbors: new Set(),
+            allNeighbors: new Set(),
+          });
+        }
+
+        rawNeighbors.forEach((nbrList, i) => {
+          const a = idxToName[i];
+          if (!a || !state.countries.has(a)) return;
+          nbrList.forEach((j) => {
+            const b = idxToName[j];
+            if (!b || a === b || !state.countries.has(b)) return;
+            state.countries.get(a).landNeighbors.add(b);
+            state.countries.get(b).landNeighbors.add(a);
+          });
+        });
+
+        ADD_LAND_EDGES.forEach(([a, b]) => {
+          if (state.countries.has(a) && state.countries.has(b)) {
+            state.countries.get(a).landNeighbors.add(b);
+            state.countries.get(b).landNeighbors.add(a);
+          }
+        });
+        REMOVE_LAND_EDGES.forEach(([a, b]) => {
+          if (state.countries.has(a) && state.countries.has(b)) {
+            state.countries.get(a).landNeighbors.delete(b);
+            state.countries.get(b).landNeighbors.delete(a);
+          }
+        });
+
+        for (const node of state.countries.values()) {
+          node.landNeighbors.forEach((n) => node.allNeighbors.add(n));
+        }
+
+        const seaLaneCoords = [];
+        NAMED_SEAS.forEach((seaDef) => {
+          const validCountries = seaDef.countries.filter((n) => state.countries.has(n));
+          if (validCountries.length < 2) return;
+          const seaNode = {
+            name: seaDef.name,
+            aliases: seaDef.aliases || [],
+            coords: seaDef.coords,
+            neighbors: new Set(validCountries),
+          };
+          state.seas.set(seaDef.name, seaNode);
+          validCountries.forEach((countryName) => {
+            state.countries.get(countryName).allNeighbors.add(seaDef.name);
+            const cCoords = state.countries.get(countryName).centroid;
+            if (cCoords) {
+              const interp = d3.geoInterpolate(seaDef.coords, cCoords);
+              const arc = [];
+              for (let k = 0; k <= 8; k++) arc.push(interp(k / 8));
+              seaLaneCoords.push(arc);
+            }
+          });
+        });
+        state.seaLanesGeo = { type: 'MultiLineString', coordinates: seaLaneCoords };
+      }
+
+      async function boot() {
+        loadPersistence();
+        syncSoundUI();
+        syncSeaControls();
+        bindEvents();
+        Globe.init();
+        AmbientAudio.armAutoStart();
+
+        try {
+          await loadWorldData();
+          rebuildRoutingIndex();
+          els.globeLoading.classList.add('hidden');
+          startSession('endless');
+        } catch (_) {
+          els.globeLoading.textContent = 'UNABLE TO LOAD MAP DATA';
+        }
+      }
+
+      window.addEventListener('load', boot);
+    })();
+  </script>
+</body>
+</html>
